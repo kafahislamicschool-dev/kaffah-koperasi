@@ -52,6 +52,10 @@ Route::middleware(['auth'])->group(function () {
     // ==========================================
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    
+    // Ini route baru untuk update detail operasional Vendor/Driver
+    Route::patch('/profile/detail', [ProfileController::class, 'updateDetail'])->name('profile.updateDetail');
+    
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
