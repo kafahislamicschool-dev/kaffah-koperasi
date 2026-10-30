@@ -1,6 +1,8 @@
 <div x-data="{ open: false }" class="flex flex-col md:flex-none">
     
+    <!-- ========================================== -->
     <!-- MOBILE TOP BAR -->
+    <!-- ========================================== -->
     <div class="md:hidden flex justify-between items-center bg-[#138ecb] p-4 text-white shadow-md z-20 relative">
         <div class="font-bold text-xl flex items-center gap-2">
             <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center text-[#138ecb]">
@@ -16,7 +18,9 @@
         </button>
     </div>
 
+    <!-- ========================================== -->
     <!-- MOBILE MENU DROPDOWN -->
+    <!-- ========================================== -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden md:hidden bg-[#107dac] text-white shadow-inner">
         @php
             $dashboardRoute = 'admin.dashboard';
@@ -29,6 +33,13 @@
             
             @if(auth()->user()->role === 'admin')
                 <a href="{{ route('users.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Data Pengguna</a>
+                <a href="{{ route('students.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Master Data Siswa</a>
+                <a href="{{ route('admin.calendar.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Kalender Akademik</a>
+            @endif
+
+            <!-- Menu Manajemen Paket (Hanya Vendor) -->
+            @if(auth()->user()->role === 'vendor')
+                <a href="{{ route('vendor.packages.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Paket Menu</a>
             @endif
         </div>
         
@@ -51,7 +62,9 @@
         </div>
     </div>
 
+    <!-- ========================================== -->
     <!-- DESKTOP SIDEBAR -->
+    <!-- ========================================== -->
     <nav class="hidden md:flex flex-col w-64 h-screen fixed top-0 left-0 bg-[#138ecb] text-white shadow-xl z-10">
         
         <!-- Sidebar Header / Logo -->
@@ -77,6 +90,29 @@
             <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('users.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 Data Pengguna
+            </a>
+            
+            <a href="{{ route('students.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('students.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" /></svg>
+                Master Data Siswa
+            </a>
+
+            <a href="{{ route('admin.calendar.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.calendar.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                Kalender Akademik
+            </a>
+
+            <a href="{{ route('admin.contracts.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.contracts.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                Manajemen Kontrak
+            </a>
+            @endif
+
+            <!-- Menu Manajemen Paket (Hanya Vendor) -->
+            @if(auth()->user()->role === 'vendor')
+            <a href="{{ route('vendor.packages.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('vendor.packages.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                Paket Menu
             </a>
             @endif
         </div>

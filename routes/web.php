@@ -19,9 +19,22 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard', function () {
             return view('dashboard'); 
         })->name('admin.dashboard');
+
+        // Master Data Kalender Akademik (Admin)
+        Route::resource('calendar', \App\Http\Controllers\Admin\AcademicCalendarController::class)
+            ->names('admin.calendar')
+            ->only(['index', 'store', 'destroy']);
+
+        // Manajemen Kontrak Katering (Otomatisasi)
+        Route::resource('contracts', \App\Http\Controllers\Admin\CateringContractController::class)
+            ->names('admin.contracts')
+            ->except(['create', 'edit']);
         
         // Route untuk Manajemen Pengguna (CRUD Vendor & Driver)
         Route::resource('users', UserController::class);
+
+        // Route Master Data Siswa (Read-Only)
+        Route::get('students', [\App\Http\Controllers\Admin\StudentController::class, 'index'])->name('students.index');
         
     });
 
@@ -34,6 +47,8 @@ Route::middleware(['auth'])->group(function () {
             return view('dashboard');
         })->name('vendor.dashboard');
 
+        // Route CRUD Paket Katering
+        Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)->names('vendor.packages')->except(['create', 'show', 'edit']);
     });
 
     // ==========================================
