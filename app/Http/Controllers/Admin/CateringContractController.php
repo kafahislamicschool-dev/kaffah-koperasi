@@ -100,24 +100,43 @@ class CateringContractController extends Controller
 
     public function show($id)
     {
-        // Ambil data kontrak berserta vendor dan semua task hariannya (diurutkan berdasarkan tanggal)
         $contract = CateringContract::with(['vendor', 'tasks' => function($query) {
             $query->orderBy('tanggal', 'asc');
         }])->findOrFail($id);
 
-        // Hitung total tagihan: jumlahkan seluruh (porsi_final * harga_per_porsi)
         $totalTagihan = 0;
+        $today = Carbon::today('Asia/Jakarta')->format('Y-m-d'); // Use current time context
+
         foreach ($contract->tasks as $task) {
+            // Auto-complete logic: if the task date is in the past, update its status
+            if ($task->tanggal->format('Y-m-d') < $today && $task->status !== 'selesai') {
+                $task->update(['status' => 'selesai']);
+                $task->status = 'selesai'; // Update the object property for the view
+            }
             $totalTagihan += ($task->porsi_final * $contract->harga_per_porsi);
         }
 
-        return view('admin.contracts.show', compact('contract', 'totalTagihan'));
+        return view('admin.contracts.show', compact('contract', 'totalTagihan', 'today'));
     }
 
-    public function destroy(CateringContract $contract)
+    public function updateTask(Request $request, $taskId)
     {
-        // Fitur hapus kontrak (akan otomatis menghapus task harian karena ada cascadeOnDelete di migration)
-        $contract->delete();
-        return redirect()->route('admin.contracts.index')->with('success', 'Kontrak dan seluruh jadwal pengirimannya berhasil dihapus.');
+        $request->validate([
+            'porsi_final' => ['required', 'integer', 'min:0']
+        ]);
+
+        $task = DailyCateringTask::findOrFail($taskId);
+        $today = Carbon::today('Asia/Jakarta')->format('Y-m-d');
+
+        // Prevent editing if the task date is in the past
+        if ($task->tanggal->format('Y-m-d') < $today) {
+             return back()->withErrors(['error' => 'Tidak dapat mengubah porsi untuk hari yang sudah lewat.']);
+        }
+
+        $task->update([
+            'porsi_final' => $request->porsi_final
+        ]);
+
+        return back()->with('success', 'Porsi harian berhasil disesuaikan. Tagihan telah dikalkulasi ulang.');
     }
 }

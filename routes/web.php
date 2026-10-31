@@ -29,6 +29,10 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('contracts', \App\Http\Controllers\Admin\CateringContractController::class)
             ->names('admin.contracts')
             ->except(['create', 'edit']);
+            
+        // Update Porsi Task Harian (Admin) -> Ini penawar error 404 nya bro!
+        Route::put('tasks/{taskId}', [\App\Http\Controllers\Admin\CateringContractController::class, 'updateTask'])
+            ->name('admin.tasks.update');
         
         // Route untuk Manajemen Pengguna (CRUD Vendor & Driver)
         Route::resource('users', UserController::class);
@@ -48,7 +52,9 @@ Route::middleware(['auth'])->group(function () {
         })->name('vendor.dashboard');
 
         // Route CRUD Paket Katering
-        Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)->names('vendor.packages')->except(['create', 'show', 'edit']);
+        Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)
+            ->names('vendor.packages')
+            ->except(['create', 'show', 'edit']);
     });
 
     // ==========================================
