@@ -8,7 +8,8 @@ class CateringContract extends Model
 {
     protected $fillable = [
         'vendor_id', 'judul_kontrak', 'start_date', 'end_date', 
-        'porsi_dasar', 'harga_per_porsi', 'is_active'
+        'porsi_dasar', 'harga_per_porsi', 'is_active',
+        'payment_status', 'payment_proof_path', 'paid_at' // <-- Tambahan kolom pembayaran
     ];
 
     protected function casts(): array
@@ -17,6 +18,7 @@ class CateringContract extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'is_active' => 'boolean',
+            'paid_at' => 'datetime', // <-- Tambahan agar format waktunya rapi
         ];
     }
 
