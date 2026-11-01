@@ -126,11 +126,19 @@ class CateringContractController extends Controller
         ]);
 
         $task = DailyCateringTask::findOrFail($taskId);
-        $today = Carbon::today('Asia/Jakarta')->format('Y-m-d');
+        
+        $taskDate = \Carbon\Carbon::parse($task->tanggal)->startOfDay();
+        $today = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
+        $nowTime = \Carbon\Carbon::now('Asia/Jakarta')->format('H:i');
 
-        // Prevent editing if the task date is in the past
-        if ($task->tanggal->format('Y-m-d') < $today) {
-             return back()->withErrors(['error' => 'Tidak dapat mengubah porsi untuk hari yang sudah lewat.']);
+        // Blokir jika hari sudah lewat
+        if ($taskDate->lt($today)) {
+             return back()->withErrors(['error' => 'Gagal: Tidak dapat mengubah porsi untuk hari yang sudah lewat.']);
+        }
+        
+        // Blokir jika hari ini sudah lewat jam 09:00 pagi
+        if ($taskDate->equalTo($today) && $nowTime >= '09:00') {
+             return back()->withErrors(['error' => 'Gagal: Batas waktu penyesuaian absen hari ini (09:00 WIB) sudah ditutup.']);
         }
 
         $task->update([
@@ -138,5 +146,24 @@ class CateringContractController extends Controller
         ]);
 
         return back()->with('success', 'Porsi harian berhasil disesuaikan. Tagihan telah dikalkulasi ulang.');
+    }
+
+    public function reviewMenu(Request $request, $taskId)
+    {
+        $request->validate([
+            'status_menu' => ['required', 'in:disetujui,revisi'],
+            'catatan_admin' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $task = DailyCateringTask::findOrFail($taskId);
+        
+        $task->update([
+            'status_menu' => $request->status_menu,
+            'catatan_admin' => $request->status_menu === 'revisi' ? $request->catatan_admin : null, // Hapus catatan kalau disetujui
+            'status' => $request->status_menu === 'disetujui' ? 'siap_dikirim' : 'pending' // Auto ubah status pengiriman
+        ]);
+
+        $pesan = $request->status_menu === 'disetujui' ? 'Menu disetujui.' : 'Catatan revisi dikirim ke Vendor.';
+        return back()->with('success', $pesan);
     }
 }

@@ -10,8 +10,8 @@
         </div>
     </x-slot>
 
-    <!-- Wrapper Alpine.js untuk handle Modal Edit Porsi -->
-    <div x-data="{ isModalEditOpen: false, taskData: null }" class="h-full w-full pb-10">
+    <!-- Wrapper Alpine.js untuk handle Modal Edit Porsi & Modal Review Menu -->
+    <div x-data="{ isModalEditOpen: false, taskData: null, isModalReviewOpen: false, reviewData: null, statusMenuInput: 'disetujui' }" class="h-full w-full pb-10">
         
         @if (session('success'))
             <script>
@@ -45,7 +45,6 @@
                 </div>
             </div>
             
-            <!-- Perbaikan Warna Background Card Tagihan menggunakan standard Tailwind Blue -->
             <div class="bg-blue-600 rounded-xl shadow-sm border border-blue-700 p-6 text-white flex flex-col justify-center items-center text-center">
                 <span class="text-sm font-medium text-blue-100 uppercase tracking-wider mb-2">Total Tagihan Sementara</span>
                 <span class="text-4xl font-bold">Rp {{ number_format($totalTagihan, 0, ',', '.') }}</span>
@@ -75,6 +74,19 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach ($contract->tasks as $task)
+                            @php
+                                $taskDate = \Carbon\Carbon::parse($task->tanggal)->startOfDay();
+                                $today = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
+                                $nowTime = \Carbon\Carbon::now('Asia/Jakarta')->format('H:i');
+                                
+                                $canEditPorsi = false;
+                                if ($taskDate->gt($today)) {
+                                    $canEditPorsi = true; // Hari depan bebas edit
+                                } elseif ($taskDate->equalTo($today) && $nowTime < '09:00') {
+                                    $canEditPorsi = true; // Hari-H bisa edit sebelum jam 09:00
+                                }
+                            @endphp
+                            
                             <tr class="hover:bg-blue-50/30 transition-colors">
                                 <td class="py-4 px-6 whitespace-nowrap">
                                     <span class="text-sm font-bold text-gray-900 block">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('l') }}</span>
@@ -107,20 +119,41 @@
                                     @endif
                                 </td>
                                 <td class="py-4 px-6 text-right whitespace-nowrap">
-                                    @if(\Carbon\Carbon::parse($task->tanggal)->format('Y-m-d') >= \Carbon\Carbon::now('Asia/Jakarta')->format('Y-m-d'))
-                                        <!-- Tombol Edit Muncul Jika Tanggal adalah Hari Ini atau Masa Depan -->
-                                        <button @click="taskData = { id: '{{ $task->id }}', tanggal: '{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}', porsi: '{{ $task->porsi_final }}' }; isModalEditOpen = true" 
-                                                class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-all shadow-sm">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                            Edit Absen
-                                        </button>
-                                    @else
-                                        <!-- Indikator Terkunci Jika Tanggal Sudah Lewat -->
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-gray-400 cursor-not-allowed">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                                            Terkunci
-                                        </span>
-                                    @endif
+                                    <div class="flex items-center justify-end gap-2">
+                                        
+                                        <!-- Tombol Edit Absen -->
+                                        @if($canEditPorsi)
+                                            <button @click="taskData = { id: '{{ $task->id }}', tanggal: '{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}', porsi: '{{ $task->porsi_final }}' }; isModalEditOpen = true" 
+                                                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-all shadow-sm">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                                Edit Absen
+                                            </button>
+                                        @else
+                                            <!-- Indikator Terkunci -->
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-gray-400 cursor-not-allowed" title="Ditutup setelah 09:00 WIB">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                                                Terkunci
+                                            </span>
+                                        @endif
+                                            
+                                        <!-- Tombol QC / Review -->
+                                        @if(in_array($task->status_menu, ['menunggu_review', 'revisi']))
+                                            <button @click="reviewData = { 
+                                                        id: '{{ $task->id }}', 
+                                                        tanggal: '{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}',
+                                                        menu_1: '{{ $task->menu_1 ?? '' }}',
+                                                        menu_2: '{{ $task->menu_2 ?? '' }}',
+                                                        menu_3: '{{ $task->menu_3 ?? '' }}',
+                                                        menu_4: '{{ $task->menu_4 ?? '' }}',
+                                                        menu_5: '{{ $task->menu_5 ?? '' }}'
+                                                    }; isModalReviewOpen = true" 
+                                                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-500 border border-transparent rounded-lg text-xs font-bold text-white hover:bg-amber-600 transition-all shadow-sm">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                Review Menu
+                                            </button>
+                                        @endif
+
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -135,7 +168,6 @@
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
             
-            <!-- Perbaikan Max-Width Modal -->
             <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-md mx-auto rounded-xl shadow-2xl overflow-hidden cursor-default">
                 <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
                     <h3 class="text-lg font-bold text-gray-800">Sesuaikan Porsi Harian</h3>
@@ -161,6 +193,67 @@
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
                         <button type="button" @click="isModalEditOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-50 transition-colors">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL REVIEW MENU ADMIN -->
+        <div x-show="isModalReviewOpen" style="display: none;" 
+             x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
+             class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
+            
+            <div @click.away="isModalReviewOpen = false" class="bg-white w-full max-w-lg mx-auto rounded-xl shadow-2xl overflow-hidden cursor-default flex flex-col max-h-[90vh]">
+                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
+                    <h3 class="text-lg font-bold text-gray-800">Quality Control (Review Menu)</h3>
+                    <button @click="isModalReviewOpen = false" class="text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg p-1.5 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+                
+                <form :action="`/admin/tasks/${reviewData?.id}/review`" method="POST" class="flex-1 overflow-y-auto">
+                    @csrf
+                    @method('PUT')
+                    <div class="p-6">
+                        <div class="mb-5 text-sm text-gray-600 bg-blue-50 p-3.5 rounded-lg border border-blue-100">
+                            Pengajuan vendor untuk tanggal: <strong x-text="reviewData?.tanggal" class="text-blue-600"></strong>
+                        </div>
+                        
+                        <!-- Rincian Menu yang Diajukan -->
+                        <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Daftar Menu:</h4>
+                            <ul class="list-disc list-inside text-sm font-medium text-gray-800 space-y-1">
+                                <li x-show="reviewData?.menu_1" x-text="reviewData?.menu_1"></li>
+                                <li x-show="reviewData?.menu_2" x-text="reviewData?.menu_2"></li>
+                                <li x-show="reviewData?.menu_3" x-text="reviewData?.menu_3"></li>
+                                <li x-show="reviewData?.menu_4" x-text="reviewData?.menu_4"></li>
+                                <li x-show="reviewData?.menu_5" x-text="reviewData?.menu_5"></li>
+                            </ul>
+                        </div>
+
+                        <!-- Keputusan Admin -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Keputusan Review</label>
+                                <select name="status_menu" x-model="statusMenuInput" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500/20 font-semibold">
+                                    <option value="disetujui">Setujui Menu Ini (Siap Masak)</option>
+                                    <option value="revisi">Tolak & Minta Vendor Revisi</option>
+                                </select>
+                            </div>
+
+                            <!-- Textarea Alasan Revisi -->
+                            <div x-show="statusMenuInput === 'revisi'" style="display: none;">
+                                <label class="block text-sm font-semibold text-rose-700 mb-1">Catatan / Alasan Revisi <span class="text-rose-500">*</span></label>
+                                <textarea name="catatan_admin" rows="3" :required="statusMenuInput === 'revisi'" class="w-full rounded-lg border-rose-300 shadow-sm focus:border-rose-500 focus:ring focus:ring-rose-500/20 text-sm" placeholder="Contoh: Tolong ganti sosis bakar dengan telur rebus karena..."></textarea>
+                                <p class="text-xs text-rose-500 mt-1">Jelaskan secara spesifik menu mana yang harus diganti.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 flex-shrink-0">
+                        <button type="button" @click="isModalReviewOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-50 transition-colors">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors">Simpan Keputusan</button>
                     </div>
                 </form>
             </div>

@@ -33,6 +33,10 @@ Route::middleware(['auth'])->group(function () {
         // Update Porsi Task Harian (Admin) -> Ini penawar error 404 nya bro!
         Route::put('tasks/{taskId}', [\App\Http\Controllers\Admin\CateringContractController::class, 'updateTask'])
             ->name('admin.tasks.update');
+
+        // QC Menu Katering (Admin)
+        Route::put('tasks/{taskId}/review', [\App\Http\Controllers\Admin\CateringContractController::class, 'reviewMenu'])
+            ->name('admin.tasks.review');
         
         // Route untuk Manajemen Pengguna (CRUD Vendor & Driver)
         Route::resource('users', UserController::class);
@@ -55,6 +59,10 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)
             ->names('vendor.packages')
             ->except(['create', 'show', 'edit']);
+
+        // Route Penugasan Katering Harian (Input Menu)
+        Route::get('tasks', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'index'])->name('vendor.tasks.index');
+        Route::put('tasks/{id}/menu', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'submitMenu'])->name('vendor.tasks.submit-menu');
     });
 
     // ==========================================

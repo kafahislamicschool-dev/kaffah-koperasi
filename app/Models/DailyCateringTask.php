@@ -8,7 +8,8 @@ class DailyCateringTask extends Model
 {
     protected $fillable = [
         'catering_contract_id', 'tanggal', 'porsi_final', 
-        'menu_1', 'menu_2', 'menu_3', 'menu_4', 'menu_5', 'status'
+        'menu_1', 'menu_2', 'menu_3', 'menu_4', 'menu_5', 'status',
+        'status_menu', 'catatan_admin' // <-- Tambahkan 2 baris ini
     ];
 
     protected function casts(): array
