@@ -30,21 +30,26 @@ Route::middleware(['auth'])->group(function () {
             ->names('admin.contracts')
             ->except(['create', 'edit']);
             
-        // Update Porsi Task Harian (Admin) -> Ini penawar error 404 nya bro!
+        // Upload Bukti Transfer & Tandai Lunas (Route Baru)
+        Route::post('contracts/{id}/pay', [\App\Http\Controllers\Admin\CateringContractController::class, 'markAsPaid'])
+            ->name('admin.contracts.pay');
+            
+        // Update Porsi Task Harian (Admin) - Penawar error 404 & Sistem Cut-Off Waktu
         Route::put('tasks/{taskId}', [\App\Http\Controllers\Admin\CateringContractController::class, 'updateTask'])
             ->name('admin.tasks.update');
 
-        // QC Menu Katering (Admin)
+        // QC Menu Katering (Admin) - Approval/Revisi
         Route::put('tasks/{taskId}/review', [\App\Http\Controllers\Admin\CateringContractController::class, 'reviewMenu'])
             ->name('admin.tasks.review');
         
-        // Route untuk Manajemen Pengguna (CRUD Vendor & Driver)
+        // Manajemen Pengguna (CRUD Vendor & Driver)
         Route::resource('users', UserController::class);
 
-        // Route Master Data Siswa (Read-Only)
-        Route::get('students', [\App\Http\Controllers\Admin\StudentController::class, 'index'])->name('students.index');
-        
+        // Master Data Siswa (Read-Only)
+        Route::get('students', [\App\Http\Controllers\Admin\StudentController::class, 'index'])
+            ->name('students.index');
     });
+
 
     // ==========================================
     // 2. ROUTE UNTUK VENDOR KATERING
@@ -55,15 +60,19 @@ Route::middleware(['auth'])->group(function () {
             return view('dashboard');
         })->name('vendor.dashboard');
 
-        // Route CRUD Paket Katering
-        Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)
-            ->names('vendor.packages')
-            ->except(['create', 'show', 'edit']);
+        // Route CRUD Paket Katering KITA MATIKAN SEMENTARA AGAR UI VENDOR CLEAN
+        // Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)
+        //     ->names('vendor.packages')
+        //     ->except(['create', 'show', 'edit']);
 
-        // Route Penugasan Katering Harian (Input Menu)
-        Route::get('tasks', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'index'])->name('vendor.tasks.index');
-        Route::put('tasks/{id}/menu', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'submitMenu'])->name('vendor.tasks.submit-menu');
+        // Penugasan Katering Harian (Input Menu)
+        Route::get('tasks', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'index'])
+            ->name('vendor.tasks.index');
+            
+        Route::put('tasks/{id}/menu', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'submitMenu'])
+            ->name('vendor.tasks.submit-menu');
     });
+
 
     // ==========================================
     // 3. ROUTE UNTUK DRIVER
@@ -76,13 +85,14 @@ Route::middleware(['auth'])->group(function () {
 
     });
 
+
     // ==========================================
-    // ROUTE PROFIL (Bisa diakses semua user yang login)
+    // 4. ROUTE PROFIL GLOBAL (Diakses semua role)
     // ==========================================
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     
-    // Ini route baru untuk update detail operasional Vendor/Driver
+    // Route khusus untuk update detail operasional Vendor (termasuk Data Rekening Bank)
     Route::patch('/profile/detail', [ProfileController::class, 'updateDetail'])->name('profile.updateDetail');
     
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

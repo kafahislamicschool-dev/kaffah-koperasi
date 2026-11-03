@@ -66,11 +66,40 @@
                                 <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Judul Kontrak & Vendor</th>
                                 <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Periode</th>
                                 <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Porsi & Harga</th>
+                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Total & Status</th>
                                 <th class="py-4 px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($contracts as $contract)
+                                @php
+                                    // Hitung Tagihan Sementara Berdasarkan Task yang ada
+                                    $totalTagihan = 0;
+                                    if($contract->tasks) {
+                                        foreach($contract->tasks as $task) {
+                                            $totalTagihan += ($task->porsi_final * $contract->harga_per_porsi);
+                                        }
+                                    }
+                                    
+                                    // Hitung Total Cicilan yang Sudah Masuk & Sisa Tagihan
+                                    $totalDibayar = 0;
+                                    if($contract->payments) {
+                                        $totalDibayar = $contract->payments->sum('amount');
+                                    }
+                                    $sisaTagihan = $totalTagihan - $totalDibayar;
+                                    
+                                    // Tentukan Status Dinamis
+                                    $status = 'belum_lunas';
+                                    $statusBadge = '<span class="inline-flex items-center gap-1 w-max px-2 py-1 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200 uppercase"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Belum Lunas</span>';
+                                    
+                                    if ($sisaTagihan <= 0 && $totalTagihan > 0) {
+                                        $status = 'lunas';
+                                        $statusBadge = '<span class="inline-flex items-center gap-1 w-max px-2 py-1 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 uppercase"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Lunas</span>';
+                                    } elseif ($totalDibayar > 0 && $sisaTagihan > 0) {
+                                        $status = 'nyicil';
+                                        $statusBadge = '<span class="inline-flex items-center gap-1 w-max px-2 py-1 rounded text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 uppercase"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Nyicil</span>';
+                                    }
+                                @endphp
                                 <tr class="hover:bg-blue-50/30 transition-colors">
                                     <td class="py-4 px-6">
                                         <div class="flex flex-col">
@@ -81,26 +110,42 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 text-sm font-medium text-gray-800">
-                                        {{ \Carbon\Carbon::parse($contract->start_date)->translatedFormat('d M Y') }} 
+                                    <td class="py-4 px-6 text-sm font-medium text-gray-800 whitespace-nowrap">
+                                        {{ \Carbon\Carbon::parse($contract->start_date)->translatedFormat('d M y') }} 
                                         <span class="text-gray-400 mx-1">-</span> 
-                                        {{ \Carbon\Carbon::parse($contract->end_date)->translatedFormat('d M Y') }}
+                                        {{ \Carbon\Carbon::parse($contract->end_date)->translatedFormat('d M y') }}
                                     </td>
-                                    <td class="py-4 px-6">
+                                    <td class="py-4 px-6 whitespace-nowrap">
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-gray-900">{{ $contract->porsi_dasar }} Porsi / hari</span>
                                             <span class="text-xs text-gray-500">Rp {{ number_format($contract->harga_per_porsi, 0, ',', '.') }}</span>
                                         </div>
                                     </td>
+                                    <td class="py-4 px-6 whitespace-nowrap">
+                                        <div class="flex flex-col gap-1.5">
+                                            
+                                            <!-- LOGIKA TAMPILAN SISA TAGIHAN / TOTAL -->
+                                            @if($status === 'lunas')
+                                                <span class="text-sm font-bold text-gray-400 line-through">Rp {{ number_format($totalTagihan, 0, ',', '.') }}</span>
+                                            @elseif($status === 'nyicil')
+                                                <div class="flex flex-col">
+                                                    <span class="text-[10px] text-gray-400 line-through">Total: Rp {{ number_format($totalTagihan, 0, ',', '.') }}</span>
+                                                    <span class="text-sm font-bold text-amber-600">Sisa: Rp {{ number_format($sisaTagihan, 0, ',', '.') }}</span>
+                                                </div>
+                                            @else
+                                                <span class="text-sm font-bold text-gray-900">Rp {{ number_format($totalTagihan, 0, ',', '.') }}</span>
+                                            @endif
+                                            
+                                            {!! $statusBadge !!}
+                                        </div>
+                                    </td>
                                     <td class="py-4 px-6 whitespace-nowrap text-sm font-medium">
                                         <div class="flex items-center justify-end gap-2">
-                                            <!-- Tombol Detail / Lihat Task -->
                                             <a href="{{ route('admin.contracts.show', $contract->id) }}" title="Lihat Jadwal & Tagihan" class="px-3 py-2 text-[#138ecb] hover:text-white hover:bg-[#138ecb] bg-blue-50 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
                                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                                                 <span class="text-xs font-bold">Detail</span>
                                             </a>
 
-                                            <!-- Tombol Hapus -->
                                             <form id="delete-form-{{ $contract->id }}" action="{{ route('admin.contracts.destroy', $contract->id) }}" method="POST" class="inline">
                                                 @csrf
                                                 @method('DELETE')
@@ -113,7 +158,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="py-12 text-center">
+                                    <td colspan="5" class="py-12 text-center">
                                         <div class="flex flex-col items-center justify-center text-gray-400">
                                             <svg class="w-12 h-12 mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                             <p class="text-base font-medium text-gray-500">Belum ada kontrak kerjasama.</p>
@@ -127,7 +172,7 @@
             </div>
         </div>
 
-        <!-- MODAL CREATE KONTRAK -->
+        <!-- MODAL CREATE KONTRAK TETAP SAMA -->
         <div x-show="isModalCreateOpen" style="display: none;" 
              x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"

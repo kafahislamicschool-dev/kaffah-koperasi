@@ -31,4 +31,10 @@ class CateringContract extends Model
     {
         return $this->hasMany(DailyCateringTask::class);
     }
+
+    // TAMBAHKAN FUNGSI INI
+    public function payments()
+    {
+        return $this->hasMany(ContractPayment::class, 'catering_contract_id');
+    }
 }
