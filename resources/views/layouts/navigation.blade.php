@@ -32,28 +32,21 @@
             <a href="{{ route($dashboardRoute) }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Dashboard</a>
             
             @if(auth()->user()->role === 'admin')
-                <div x-data="{ userMenuOpen: {{ request()->routeIs('users.*', 'students.*') ? 'true' : 'false' }} }">
-                    <button @click="userMenuOpen = !userMenuOpen" class="w-full flex justify-between items-center py-2 font-semibold text-white hover:text-blue-200 transition-colors">
-                        Manajemen Pengguna
-                        <svg :class="{'rotate-180': userMenuOpen}" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                    </button>
-                    <div x-show="userMenuOpen" class="pl-4 space-y-1 mt-1 border-l-2 border-blue-400/30">
-                        <a href="{{ route('users.index') }}" class="block py-1 text-sm font-medium text-blue-100 hover:text-white transition-colors">Data Admin/Vendor/Driver</a>
-                        <a href="{{ route('students.index') }}" class="block py-1 text-sm font-medium text-blue-100 hover:text-white transition-colors">Master Data Siswa</a>
-                    </div>
-                </div>
+                <a href="{{ route('users.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Manajemen Pengguna</a>
+                <a href="{{ route('students.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Master Data Siswa</a>
                 <a href="{{ route('admin.calendar.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Kalender Akademik</a>
-                <a href="{{ route('admin.contracts.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Manajemen Kontrak</a>
+                <a href="{{ route('admin.contracts.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Manajemen Katering</a>
+                <a href="{{ route('admin.transports.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Armada Jemputan</a>
             @endif
 
-            <!-- Menu Vendor (Versi Mobile Text Only) -->
+            <!-- Menu Vendor -->
             @if(auth()->user()->role === 'vendor')
                 <a href="{{ route('vendor.tasks.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Jadwal & Menu</a>
             @endif
             
-            <!-- Menu Driver (Versi Mobile) -->
+            <!-- Menu Driver -->
             @if(auth()->user()->role === 'driver')
-                <a href="#" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Jadwal Pengantaran</a>
+                <a href="{{ route('driver.dashboard') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Jadwal Pengantaran</a>
             @endif
         </div>
         
@@ -102,25 +95,17 @@
 
             @if(auth()->user()->role === 'admin')
             
-            <!-- Dropdown Manajemen Pengguna -->
-            <div x-data="{ userMenuOpen: {{ request()->routeIs('users.*', 'students.*') ? 'true' : 'false' }} }" class="mt-1">
-                <button @click="userMenuOpen = !userMenuOpen" class="w-full flex items-center justify-between px-4 py-3 {{ request()->routeIs('users.*', 'students.*') ? 'bg-blue-700/50 text-white' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                        Manajemen Pengguna
-                    </div>
-                    <svg :class="{'rotate-180': userMenuOpen}" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                </button>
-                
-                <div x-show="userMenuOpen" x-collapse class="pl-11 pr-4 space-y-1 mt-1">
-                    <a href="{{ route('users.index') }}" class="block py-2 text-sm {{ request()->routeIs('users.*') ? 'font-bold text-white' : 'font-medium text-blue-200 hover:text-white' }} transition-colors relative before:content-[''] before:absolute before:left-[-12px] before:top-1/2 before:-translate-y-1/2 before:w-1.5 before:h-1.5 before:rounded-full {{ request()->routeIs('users.*') ? 'before:bg-white' : 'before:bg-blue-400' }}">
-                        Admin, Vendor & Driver
-                    </a>
-                    <a href="{{ route('students.index') }}" class="block py-2 text-sm {{ request()->routeIs('students.*') ? 'font-bold text-white' : 'font-medium text-blue-200 hover:text-white' }} transition-colors relative before:content-[''] before:absolute before:left-[-12px] before:top-1/2 before:-translate-y-1/2 before:w-1.5 before:h-1.5 before:rounded-full {{ request()->routeIs('students.*') ? 'before:bg-white' : 'before:bg-blue-400' }}">
-                        Master Data Siswa
-                    </a>
-                </div>
-            </div>
+            <!-- Manajemen Pengguna -->
+            <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('users.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                Manajemen Pengguna
+            </a>
+
+            <!-- Master Data Siswa -->
+            <a href="{{ route('students.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('students.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                Master Data Siswa
+            </a>
 
             <a href="{{ route('admin.calendar.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.calendar.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
@@ -129,11 +114,16 @@
 
             <a href="{{ route('admin.contracts.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.contracts.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                Manajemen Kontrak
+                Manajemen Katering
+            </a>
+
+            <a href="{{ route('admin.transports.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.transports.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path></svg>
+                Armada Jemputan
             </a>
             @endif
 
-            <!-- Menu Vendor (Versi Desktop Full SVG) -->
+            <!-- Menu Vendor -->
             @if(auth()->user()->role === 'vendor')
             <a href="{{ route('vendor.tasks.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('vendor.tasks.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
@@ -141,9 +131,9 @@
             </a>
             @endif
             
-            <!-- Menu Driver (Versi Desktop Full SVG) -->
+            <!-- Menu Driver -->
             @if(auth()->user()->role === 'driver')
-            <a href="#" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('driver.tasks.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+            <a href="{{ route('driver.dashboard') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('driver.dashboard') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path></svg>
                 Jadwal Pengantaran
             </a>

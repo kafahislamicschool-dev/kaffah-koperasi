@@ -1,0 +1,123 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            Dashboard Pengantaran
+        </h2>
+    </x-slot>
+
+    <div class="h-full w-full pb-20">
+        
+        @if (session('success'))
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    Swal.fire({
+                        icon: 'success', title: 'Update Berhasil', text: "{{ session('success') }}",
+                        showConfirmButton: false, timer: 2000, customClass: { popup: 'rounded-xl' }
+                    });
+                });
+            </script>
+        @endif
+
+        <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-600 p-6 rounded-xl text-white shadow-lg">
+            <div>
+                <h3 class="text-2xl font-bold">Halo, {{ Auth::user()->name }}!</h3>
+                <p class="text-emerald-100 mt-1">Berikut adalah jadwal penjemputan & pengantaran Anda untuk hari ini.</p>
+            </div>
+            <div class="bg-white/20 px-4 py-2 rounded-lg inline-flex items-center gap-2 w-max backdrop-blur-sm">
+                <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span class="font-bold tracking-wide">{{ \Carbon\Carbon::parse($today)->translatedFormat('l, d M Y') }}</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @forelse($tasks as $task)
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-gray-100 flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-lg text-gray-800">{{ $task->contract->student->name ?? 'Siswa Dummy' }}</h4>
+                            <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md uppercase tracking-wider mt-1 inline-block">
+                                {{ str_replace('_', ' ', $task->contract->tipe_layanan) }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-5 bg-gray-50/50 flex-1 flex flex-col gap-4">
+                        <!-- Cek Kondisi: Tidak Masuk -->
+                        @if($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk')
+                            <div class="flex items-center gap-2 text-rose-600 bg-rose-50 p-3 rounded-lg border border-rose-200">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                <span class="font-bold text-sm">Siswa Tidak Masuk (Dibatalkan)</span>
+                            </div>
+                        @else
+                            
+                            <!-- Blok Antar Pagi -->
+                            @if($task->status_antar !== 'abaikan')
+                                <div class="flex flex-col gap-2">
+                                    <span class="text-xs font-bold text-gray-500 uppercase">Perjalanan Antar (Pagi)</span>
+                                    @if($task->status_antar === 'selesai')
+                                        <div class="bg-emerald-100 text-emerald-700 p-3 rounded-lg flex items-center justify-between border border-emerald-200">
+                                            <span class="font-bold text-sm">Selesai Diantar</span>
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                        </div>
+                                    @else
+                                        <form action="{{ route('driver.transports.status', $task->id) }}" method="POST">
+                                            @csrf @method('PUT')
+                                            <input type="hidden" name="status_antar" value="selesai">
+                                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all shadow-sm">
+                                                Konfirmasi Selesai Antar
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <!-- Blok Jemput Siang -->
+                            @if($task->status_jemput !== 'abaikan')
+                                <div class="flex flex-col gap-2 {{ $task->status_antar !== 'abaikan' ? 'mt-2 pt-4 border-t border-gray-200' : '' }}">
+                                    <span class="text-xs font-bold text-gray-500 uppercase">Perjalanan Jemput (Siang)</span>
+                                    @if($task->status_jemput === 'selesai')
+                                        <div class="bg-emerald-100 text-emerald-700 p-3 rounded-lg flex items-center justify-between border border-emerald-200">
+                                            <span class="font-bold text-sm">Selesai Dijemput</span>
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                        </div>
+                                    @else
+                                        <form action="{{ route('driver.transports.status', $task->id) }}" method="POST">
+                                            @csrf @method('PUT')
+                                            <input type="hidden" name="status_jemput" value="selesai">
+                                            <button type="submit" class="w-full bg-[#138ecb] hover:bg-[#107dac] text-white font-bold py-3 rounded-lg transition-all shadow-sm">
+                                                Konfirmasi Selesai Jemput
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
+
+                        @endif
+                    </div>
+
+                    <!-- Footer Kontak -->
+                    <div class="bg-gray-100 p-3 flex gap-2">
+                        @if($task->contract->maps_link)
+                            <a href="{{ $task->contract->maps_link }}" target="_blank" class="flex-1 flex justify-center items-center gap-2 bg-white text-gray-700 font-semibold py-2 rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50">
+                                <svg class="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                Maps
+                            </a>
+                        @endif
+                        @if($task->contract->no_wa_ortu)
+                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $task->contract->no_wa_ortu) }}" target="_blank" class="flex-1 flex justify-center items-center gap-2 bg-emerald-500 text-white font-semibold py-2 rounded-lg shadow-sm hover:bg-emerald-600">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                                Chat Ortu
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="col-span-full bg-white p-10 rounded-xl shadow-sm border border-gray-200 text-center">
+                    <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <h3 class="text-xl font-bold text-gray-800">Tidak ada jadwal hari ini</h3>
+                    <p class="text-gray-500 mt-1">Anda bisa bersantai, tidak ada siswa yang harus diantar atau dijemput.</p>
+                </div>
+            @endforelse
+        </div>
+    </div>
+</x-app-layout>

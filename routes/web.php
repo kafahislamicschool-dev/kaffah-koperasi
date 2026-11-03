@@ -48,6 +48,19 @@ Route::middleware(['auth'])->group(function () {
         // Master Data Siswa (Read-Only)
         Route::get('students', [\App\Http\Controllers\Admin\StudentController::class, 'index'])
             ->name('students.index');
+
+        // Rute Manajemen Kontrak Jemputan (Admin)
+        Route::resource('transports', \App\Http\Controllers\Admin\TransportContractController::class)
+            ->names('admin.transports')
+            ->except(['create', 'edit']);
+            
+        // Rute Intervensi Admin (Tandai Tidak Masuk)
+        Route::put('transports/tasks/{taskId}', [\App\Http\Controllers\Admin\TransportContractController::class, 'updateTask'])
+            ->name('admin.transports.tasks.update');
+            
+        // Rute Bayar Gaji/Tagihan Driver
+        Route::post('transports/{id}/pay', [\App\Http\Controllers\Admin\TransportContractController::class, 'markAsPaid'])
+            ->name('admin.transports.pay');
     });
 
 
@@ -59,11 +72,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard', function () {
             return view('dashboard');
         })->name('vendor.dashboard');
-
-        // Route CRUD Paket Katering KITA MATIKAN SEMENTARA AGAR UI VENDOR CLEAN
-        // Route::resource('packages', \App\Http\Controllers\Vendor\CateringPackageController::class)
-        //     ->names('vendor.packages')
-        //     ->except(['create', 'show', 'edit']);
 
         // Penugasan Katering Harian (Input Menu)
         Route::get('tasks', [\App\Http\Controllers\Vendor\CateringTaskController::class, 'index'])
@@ -79,9 +87,13 @@ Route::middleware(['auth'])->group(function () {
     // ==========================================
     Route::middleware('role:driver')->prefix('driver')->group(function () {
         
-        Route::get('/dashboard', function () {
-            return view('dashboard');
-        })->name('driver.dashboard');
+        // Tampilan Dashboard Utama Driver
+        Route::get('/dashboard', [\App\Http\Controllers\Driver\TransportDashboardController::class, 'index'])
+            ->name('driver.dashboard');
+
+        // Tombol Update Status Antar/Jemput
+        Route::put('/transports/{taskId}/status', [\App\Http\Controllers\Driver\TransportDashboardController::class, 'updateStatus'])
+            ->name('driver.transports.status');
 
     });
 
