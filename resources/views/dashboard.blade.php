@@ -17,12 +17,21 @@
 
             <!-- Welcome Vendor Card -->
             <div class="bg-gradient-to-r from-[#138ecb] to-[#107dac] rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
-                <div class="relative z-10">
-                    <span class="inline-block px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-xs font-semibold uppercase tracking-wider mb-3">Portal Vendor Mitra Katering</span>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold">Selamat Datang, {{ $vendorProfile->nama_katering ?? $vendorUser->name }}!</h1>
-                    <p class="mt-2 text-blue-100 text-sm max-w-2xl leading-relaxed">
-                        Kelola jadwal harian menu makanan siswa dan pantau pencairan termin mingguan kerjasama katering Anda dengan Koperasi Sekolah.
-                    </p>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-xs font-semibold uppercase tracking-wider mb-2">Portal Vendor Mitra Katering</span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold">Selamat Datang, {{ $vendorProfile->nama_katering ?? $vendorUser->name }}!</h1>
+                        <p class="mt-1 text-blue-100 text-sm max-w-2xl leading-relaxed">
+                            Pantau akumulasi pendapatan kontrak katering, jadwal menu harian, dan pencairan termin mingguan dari Koperasi Sekolah.
+                        </p>
+                    </div>
+                    <div class="flex-shrink-0 bg-white/10 px-4 py-2.5 rounded-xl border border-white/20 backdrop-blur-sm text-center">
+                        <span class="text-xs text-blue-100 block">Jadwal Pencairan Termin</span>
+                        <span class="text-sm font-extrabold text-white flex items-center justify-center gap-1.5 mt-0.5">
+                            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            Setiap Hari Kamis
+                        </span>
+                    </div>
                 </div>
             </div>
 
@@ -36,7 +45,7 @@
                         <div>
                             <h4 class="font-bold text-amber-950 text-base">Perhatian: Data Rekening & Kontak WhatsApp Belum Lengkap!</h4>
                             <p class="text-xs sm:text-sm text-amber-800 mt-1 leading-relaxed">
-                                Anda belum melengkapi <strong>Nomor Telepon PIC (WhatsApp)</strong> atau <strong>Nomor Rekening Bank</strong>. Admin Koperasi memerlukan data ini untuk verifikasi menu dan transfer pencairan termin setiap Kamis.
+                                Anda belum melengkapi <strong>Nomor Telepon PIC (WhatsApp)</strong> atau <strong>Nomor Rekening Bank</strong>. Admin Koperasi memerlukan data ini untuk transfer pencairan dana setiap hari Kamis.
                             </p>
                         </div>
                     </div>
@@ -46,6 +55,135 @@
                     </a>
                 </div>
             @endif
+
+            <!-- 3 CARD RINGKASAN FINANSIAL KONTRAK VENDOR -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Card 1: Total Nilai Kontrak -->
+                <div class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-blue-50 text-[#138ecb] rounded-xl">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider">Total Nilai Kontrak</span>
+                        <span class="text-2xl font-bold text-gray-900">Rp {{ number_format($totalTagihan ?? 0, 0, ',', '.') }}</span>
+                        <span class="block text-[11px] text-gray-500 mt-0.5">Estimasi keseluruhan porsi pesanan</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Sudah Dicairkan -->
+                <div class="bg-white p-5 rounded-xl border border-emerald-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="block text-xs font-bold text-emerald-600 uppercase tracking-wider">Sudah Dicairkan (Kas Masuk)</span>
+                        <span class="text-2xl font-bold text-emerald-700">Rp {{ number_format($totalSudahDicairkan ?? 0, 0, ',', '.') }}</span>
+                        <span class="block text-[11px] text-gray-500 mt-0.5">Telah ditransfer ke rekening Anda</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Belum Dicairkan -->
+                <div class="bg-white p-5 rounded-xl border border-amber-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="block text-xs font-bold text-amber-600 uppercase tracking-wider">Sisa Belum Dicairkan</span>
+                        <span class="text-2xl font-bold text-amber-700">Rp {{ number_format($totalBelumDicairkan ?? 0, 0, ',', '.') }}</span>
+                        <span class="block text-[11px] text-gray-500 mt-0.5">Pencairan termin mingguan berikutnya</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KONTRAK AKTIF & JADWAL HARI INI -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Kontrak Kerjasama Aktif -->
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-gray-800 text-base">Kontrak Kerjasama Katering</h3>
+                            <span class="text-xs text-blue-600 font-bold bg-blue-50 px-2.5 py-1 rounded-md">
+                                {{ isset($contracts) ? $contracts->count() : 0 }} Kontrak
+                            </span>
+                        </div>
+
+                        <div class="space-y-3">
+                            @if(isset($contracts) && $contracts->count() > 0)
+                                @foreach($contracts as $c)
+                                    <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                                        <div class="flex items-start justify-between">
+                                            <div>
+                                                <h4 class="font-bold text-gray-900 text-sm">{{ $c->judul_kontrak }}</h4>
+                                                <p class="text-xs text-gray-500 mt-0.5">
+                                                    {{ \Carbon\Carbon::parse($c->start_date)->translatedFormat('d M Y') }} - {{ \Carbon\Carbon::parse($c->end_date)->translatedFormat('d M Y') }}
+                                                </p>
+                                            </div>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase {{ $c->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600' }}">
+                                                {{ $c->is_active ? 'Aktif' : 'Selesai' }}
+                                            </span>
+                                        </div>
+                                        <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-gray-200 text-xs">
+                                            <div>
+                                                <span class="text-gray-400 block text-[10px]">Porsi / Hari</span>
+                                                <strong class="text-gray-800">{{ $c->porsi_dasar }} Porsi</strong>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-400 block text-[10px]">Harga / Porsi</span>
+                                                <strong class="text-gray-800">Rp {{ number_format($c->harga_per_porsi, 0, ',', '.') }}</strong>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-400 block text-[10px]">Total Porsi</span>
+                                                <strong class="text-blue-600">{{ $c->tasks->sum('porsi_final') }} Porsi</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            @else
+                                <p class="text-sm text-gray-400 py-4 text-center">Belum ada kontrak kerjasama katering aktif.</p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Riwayat Pencairan Termin Masuk (Kamis) -->
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-gray-800 text-base">Riwayat Pencairan Termin Mingguan</h3>
+                            <span class="text-xs text-emerald-600 font-bold bg-emerald-50 px-2.5 py-1 rounded-md">Kas Masuk</span>
+                        </div>
+
+                        <div class="space-y-3">
+                            @if(isset($recentPayments) && $recentPayments->count() > 0)
+                                @foreach($recentPayments as $p)
+                                    <div class="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 flex items-center justify-between text-xs">
+                                        <div>
+                                            <span class="font-bold text-gray-900 block">{{ $p->week_label }}</span>
+                                            <span class="text-[10px] text-gray-500">{{ \Carbon\Carbon::parse($p->created_at)->translatedFormat('l, d M Y - H:i') }} WIB</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="font-extrabold text-emerald-700 block text-sm">Rp {{ number_format($p->amount, 0, ',', '.') }}</span>
+                                            @if($p->payment_proof_path)
+                                                <a href="{{ asset('storage/' . $p->payment_proof_path) }}" target="_blank" class="text-[10px] text-blue-600 hover:underline font-bold inline-block mt-0.5">Lihat Bukti Transfer</a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            @else
+                                <div class="text-center py-8 text-gray-400 text-xs">
+                                    <svg class="w-10 h-10 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Belum ada termin pencairan yang ditransfer Admin Koperasi.
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-500 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span>Pencairan dana otomatis ditransfer ke rekening bank terdaftar setiap Kamis.</span>
+                    </div>
+                </div>
+            </div>
 
             <!-- Grid Menu Navigasi Cepat Vendor -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

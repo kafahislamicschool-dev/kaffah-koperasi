@@ -27,7 +27,7 @@ class TransportDashboardController extends Controller
 
         // Ringkasan Finansial Driver
         $allContracts = TransportContract::where('driver_id', $driverId)
-            ->with('tasks')
+            ->with(['student', 'tasks'])
             ->get();
 
         $totalSudahDicairkan = 0;
@@ -56,6 +56,7 @@ class TransportDashboardController extends Controller
 
         return view('driver.dashboard', compact(
             'tasks',
+            'allContracts',
             'today',
             'isProfileComplete',
             'totalSudahDicairkan',

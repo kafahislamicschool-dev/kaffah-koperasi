@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Driver\TransportDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Vendor\CateringTaskController;
+use App\Http\Controllers\Vendor\VendorDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -96,9 +97,8 @@ Route::middleware(['auth'])->group(function () {
     // ==========================================
     Route::middleware('role:vendor')->prefix('vendor')->group(function () {
 
-        Route::get('/dashboard', function () {
-            return view('dashboard');
-        })->name('vendor.dashboard');
+        Route::get('/dashboard', [VendorDashboardController::class, 'index'])
+            ->name('vendor.dashboard');
 
         // Penugasan Katering Harian (Input Menu)
         Route::get('tasks', [CateringTaskController::class, 'index'])

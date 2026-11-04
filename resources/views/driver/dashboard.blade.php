@@ -174,6 +174,76 @@
                 </div>
             @endforelse
         </div>
+
+        <!-- KONTRAK SISWA BINAAN ARMADA -->
+        <div class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-800">Daftar Kontrak Siswa Binaan</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Daftar seluruh siswa dalam tanggung jawab antar-jemput armada Anda.</p>
+                </div>
+                <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100 self-start sm:self-auto">
+                    {{ isset($allContracts) ? $allContracts->count() : 0 }} Siswa Terdaftar
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-100">
+                    <thead class="bg-gray-50/60">
+                        <tr>
+                            <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Nama Siswa</th>
+                            <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Layanan</th>
+                            <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Periode Kontrak</th>
+                            <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Tarif Dasar</th>
+                            <th class="py-3.5 px-6 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">Status Pencairan</th>
+                            <th class="py-3.5 px-6 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Kontak & Alamat</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-xs">
+                        @if(isset($allContracts) && $allContracts->count() > 0)
+                            @foreach($allContracts as $contract)
+                                <tr class="hover:bg-gray-50/50 transition-colors">
+                                    <td class="py-4 px-6 font-bold text-gray-900">
+                                        {{ $contract->student->nama_lengkap ?? '(Siswa)' }}
+                                        <span class="block text-[10px] text-gray-400 font-normal">Kelas: {{ $contract->student->kelas ?? '-' }}</span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $contract->tipe_layanan === 'antar_jemput' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700' }}">
+                                            {{ str_replace('_', ' ', $contract->tipe_layanan) }}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6 text-gray-600 font-medium whitespace-nowrap">
+                                        {{ \Carbon\Carbon::parse($contract->start_date)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($contract->end_date)->format('d/m/Y') }}
+                                    </td>
+                                    <td class="py-4 px-6 font-bold text-emerald-600 whitespace-nowrap">
+                                        Rp {{ number_format($contract->tarif_per_jalan, 0, ',', '.') }}/jalan
+                                    </td>
+                                    <td class="py-4 px-6 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold uppercase {{ $contract->payment_status === 'lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                            {{ $contract->payment_status === 'lunas' ? 'Lunas Dicairkan' : 'Berjalan (Belum Cair)' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6 text-right whitespace-nowrap">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            @if($contract->maps_link)
+                                                <a href="{{ $contract->maps_link }}" target="_blank" class="px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md font-bold transition-colors">Maps</a>
+                                            @endif
+                                            @if($contract->no_wa_ortu)
+                                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $contract->no_wa_ortu) }}" target="_blank" class="px-2.5 py-1 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-md font-bold transition-colors">WA Ortu</a>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @else
+                            <tr>
+                                <td colspan="6" class="py-6 text-center text-gray-400">Belum ada kontrak siswa binaan terdaftar.</td>
+                            </tr>
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <script>
