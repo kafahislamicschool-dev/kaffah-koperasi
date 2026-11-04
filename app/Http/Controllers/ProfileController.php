@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -48,14 +49,31 @@ class ProfileController extends Controller
                 'nama_katering' => ['required', 'string', 'max:255'],
                 'kontak_pic' => ['required', 'string', 'max:50'],
                 'alamat' => ['nullable', 'string'],
+                'bank_name' => ['nullable', 'string', 'max:100'],
+                'bank_account' => ['nullable', 'string', 'max:50'],
+                'bank_account_name' => ['nullable', 'string', 'max:255'],
+            ], [
+                'nama_katering.required' => 'Nama katering / usaha dapur wajib diisi.',
+                'kontak_pic.required' => 'Nomor WhatsApp / Kontak PIC wajib diisi.',
             ]);
-            
+
             // Update atau Create data di tabel vendors
             $user->vendor()->updateOrCreate(
                 ['user_id' => $user->id],
-                $validated
+                [
+                    'nama_katering' => $validated['nama_katering'],
+                    'kontak_pic' => $validated['kontak_pic'],
+                    'alamat' => $validated['alamat'] ?? null,
+                ]
             );
-            
+
+            // Update informasi rekening bank pencairan pada user
+            $user->update([
+                'bank_name' => $validated['bank_name'] ?? null,
+                'bank_account' => $validated['bank_account'] ?? null,
+                'bank_account_name' => $validated['bank_account_name'] ?? null,
+            ]);
+
         } elseif ($user->role === 'driver') {
             $validated = $request->validate([
                 'nomor_sim' => ['nullable', 'string', 'max:50'],
@@ -64,7 +82,7 @@ class ProfileController extends Controller
                 'kapasitas_kursi' => ['required', 'integer', 'min:1'],
                 'kontak_darurat' => ['nullable', 'string', 'max:50'],
             ]);
-            
+
             // Update atau Create data di tabel drivers
             $user->driver()->updateOrCreate(
                 ['user_id' => $user->id],
@@ -73,5 +91,26 @@ class ProfileController extends Controller
         }
 
         return Redirect::route('profile.edit')->with('status', 'detail-updated');
+    }
+
+    /**
+     * Delete the user's account.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('userDeletion', [
+            'password' => ['required', 'current_password'],
+        ]);
+
+        $user = $request->user();
+
+        Auth::logout();
+
+        $user->delete();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return Redirect::to('/');
     }
 }

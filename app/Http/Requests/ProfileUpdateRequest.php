@@ -18,12 +18,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', \Illuminate\Validation\Rule::unique(\App\Models\User::class)->ignore($this->user()->id)],
-            
-            // Tambahan validasi untuk rekening bank
-            'bank_name' => ['nullable', 'string', 'max:50'],
-            'bank_account' => ['nullable', 'string', 'max:50'],
-            'bank_account_name' => ['nullable', 'string', 'max:100'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($this->user()->id)],
         ];
     }
 }

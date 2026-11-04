@@ -26,8 +26,11 @@
         @if ($errors->any())
             <script>
                 document.addEventListener('DOMContentLoaded', () => {
+                    const errorMessages = @json($errors->all());
                     Swal.fire({
-                        icon: 'error', title: 'Terjadi Kesalahan', html: '{!! implode("<br>", $errors->all()) !!}',
+                        icon: 'error',
+                        title: 'Terjadi Kesalahan',
+                        html: errorMessages.join('<br>'),
                         customClass: { popup: 'rounded-xl' }
                     });
                 });
@@ -36,10 +39,26 @@
 
         <!-- Card Info Kontrak -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-            <h3 class="text-2xl font-bold text-gray-800 mb-1">{{ $contract->judul_kontrak }}</h3>
-            <div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
-                <svg class="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                Vendor: <span class="font-semibold text-gray-700">{{ $contract->vendor->name }}</span>
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-1">{{ $contract->judul_kontrak }}</h3>
+                    <div class="flex items-center gap-2 text-sm text-gray-500">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                        Vendor Mitra: <span class="font-semibold text-gray-700">{{ $contract->vendor->name }}</span>
+                    </div>
+                </div>
+                
+                <!-- Tombol Export Data (XLSX & CSV) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('admin.contracts.export.xlsx', $contract->id) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Export Excel (.xlsx)
+                    </a>
+                    <a href="{{ route('admin.contracts.export.csv', $contract->id) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Export CSV (.csv)
+                    </a>
+                </div>
             </div>
             
             <!-- Grid 3 Kolom Ringkasan Tagihan -->
@@ -59,26 +78,99 @@
             </div>
         </div>
 
-        <!-- INFO REKENING -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8 flex flex-col md:flex-row justify-between gap-6">
-            <div class="flex-1">
-                <h4 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Informasi Rekening Vendor</h4>
-                @if($contract->vendor->bank_name && $contract->vendor->bank_account)
-                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 flex items-start gap-3 w-max">
-                        <div class="p-2 bg-white rounded shadow-sm text-blue-600">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+        @php
+            $hasBankInfo = !empty($contract->vendor->bank_name) && !empty($contract->vendor->bank_account);
+            $vendorDetail = $contract->vendor->vendor;
+            $phoneRaw = $vendorDetail->kontak_pic ?? '';
+            $waUrl = null;
+            if (!empty($phoneRaw)) {
+                $cleanPhone = preg_replace('/[^0-9]/', '', $phoneRaw);
+                if (str_starts_with($cleanPhone, '0')) {
+                    $cleanPhone = '62' . substr($cleanPhone, 1);
+                }
+                if (!empty($cleanPhone)) {
+                    $waMsg = rawurlencode("Halo {$contract->vendor->name}, saya Admin Koperasi Sekolah ingin mengonfirmasi terkait rekening & pencairan katering kontrak: {$contract->judul_kontrak}.");
+                    $waUrl = "https://wa.me/{$cleanPhone}?text={$waMsg}";
+                }
+            }
+        @endphp
+
+        <!-- INFO REKENING & KONTAK VENDOR -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Kolom 1: Rekening Pencairan -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between">
+                <div>
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#138ecb]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        Rekening Pencairan Bank
+                    </h4>
+                    @if($hasBankInfo)
+                        <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-100 flex items-start gap-3">
+                            <div class="p-2.5 bg-white rounded-lg shadow-sm text-blue-600 flex-shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                            </div>
+                            <div>
+                                <div class="font-bold text-gray-900 text-lg">{{ $contract->vendor->bank_name }}</div>
+                                <div class="font-mono text-blue-700 font-bold tracking-wider text-xl">{{ $contract->vendor->bank_account }}</div>
+                                <div class="text-xs text-gray-600 mt-1">a.n. <span class="font-bold uppercase text-gray-900">{{ $contract->vendor->bank_account_name ?? $contract->vendor->name }}</span></div>
+                            </div>
                         </div>
-                        <div>
-                            <div class="font-bold text-gray-900 text-lg">{{ $contract->vendor->bank_name }}</div>
-                            <div class="font-mono text-blue-700 font-semibold tracking-wider text-lg">{{ $contract->vendor->bank_account }}</div>
-                            <div class="text-sm text-gray-600 mt-1">a.n. <span class="font-bold uppercase">{{ $contract->vendor->bank_account_name }}</span></div>
+                    @else
+                        <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-amber-800 text-sm flex items-start gap-3">
+                            <svg class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            <div>
+                                <span class="font-bold block mb-1">Vendor belum menginput rekening bank!</span>
+                                <span class="text-xs text-amber-700 leading-relaxed block">Tombol pencairan termin mingguan <strong>otomatis dikunci</strong> sampai pihak vendor melengkapi data nomor rekening di profilnya.</span>
+                            </div>
                         </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Kolom 2: Kontak WhatsApp & Dapur Vendor -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between">
+                <div>
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                        Kontak & Informasi Vendor
+                    </h4>
+                    
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">Nama Usaha / Dapur:</span>
+                            <span class="font-bold text-gray-800">{{ $vendorDetail->nama_katering ?? $contract->vendor->name }}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">Email Akun:</span>
+                            <span class="font-semibold text-gray-700">{{ $contract->vendor->email }}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">Nomor Telepon / PIC:</span>
+                            <span class="font-bold {{ !empty($phoneRaw) ? 'text-gray-900 font-mono' : 'text-rose-500 italic text-xs' }}">
+                                {{ !empty($phoneRaw) ? $phoneRaw : 'Belum diisi di profil vendor' }}
+                            </span>
+                        </div>
+                        @if(!empty($vendorDetail->alamat))
+                            <div class="text-xs text-gray-500 pt-1 border-t border-gray-100 truncate">
+                                Alamat: {{ $vendorDetail->alamat }}
+                            </div>
+                        @endif
                     </div>
-                @else
-                    <div class="bg-amber-50 p-4 rounded-lg border border-amber-100 text-amber-700 text-sm font-medium flex items-center gap-2">
-                        Vendor belum melengkapi data rekening bank di profilnya.
-                    </div>
-                @endif
+                </div>
+
+                <div class="pt-4 mt-4 border-t border-gray-100 flex items-center justify-between gap-3">
+                    @if($waUrl)
+                        <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-sm transition-all">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+                            Hubungi Vendor via WhatsApp
+                        </a>
+                    @else
+                        <div class="text-xs text-gray-400 italic flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Vendor belum mengisi nomor WhatsApp di profil.
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
 
@@ -88,14 +180,7 @@
         </div>
 
         @php
-            $groupedTasks = $contract->tasks->groupBy(function($task) use ($contract) {
-                $start = \Carbon\Carbon::parse($contract->start_date)->startOfWeek(\Carbon\Carbon::MONDAY);
-                $taskDate = \Carbon\Carbon::parse($task->tanggal)->startOfWeek(\Carbon\Carbon::MONDAY);
-                $weekNumber = $start->diffInWeeks($taskDate) + 1;
-                $weekStartStr = $taskDate->translatedFormat('d M');
-                $weekEndStr = $taskDate->copy()->endOfWeek(\Carbon\Carbon::SUNDAY)->translatedFormat('d M Y');
-                return "Minggu ke-{$weekNumber} ({$weekStartStr} - {$weekEndStr})";
-            });
+            $groupedTasks = $contract->getWeeklyTasks();
         @endphp
 
         <div class="space-y-6">
@@ -221,11 +306,23 @@
                                 Lihat Bukti Transfer
                             </a>
                         </div>
+                    @elseif(!$hasBankInfo)
+                        <div class="bg-amber-50/70 border-t border-amber-200 p-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+                            <div class="flex items-center gap-2 text-amber-800 text-sm font-medium">
+                                <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                <span>Pencairan termin terkunci karena Vendor belum melengkapi data rekening bank di profilnya.</span>
+                            </div>
+                            @if($waUrl)
+                                <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+                                    Konfirmasi via WA
+                                </a>
+                            @endif
+                        </div>
                     @else
                         <form action="{{ route('admin.contracts.pay', $contract->id) }}" method="POST" enctype="multipart/form-data" class="bg-white border-t border-gray-200 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
                             @csrf
                             <input type="hidden" name="week_label" value="{{ $weekLabel }}">
-                            <input type="hidden" name="amount" value="{{ $subTotalTagihan }}">
                             
                             <div class="flex-1 w-full">
                                 <label class="block text-sm font-semibold text-gray-700 mb-1.5">Upload Bukti Transfer Termin Ini (JPG/PNG)</label>

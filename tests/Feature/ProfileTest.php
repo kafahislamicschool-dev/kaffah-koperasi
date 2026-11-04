@@ -83,3 +83,36 @@ test('correct password must be provided to delete account', function () {
 
     $this->assertNotNull($user->fresh());
 });
+
+test('vendor can update operational details, phone number and bank account', function () {
+    $user = User::factory()->create([
+        'role' => 'vendor',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->from('/profile')
+        ->patch('/profile/detail', [
+            'nama_katering' => 'Katering Barokah Mantap',
+            'kontak_pic' => '081298765432',
+            'alamat' => 'Jl. Pendidikan No. 45',
+            'bank_name' => 'BCA',
+            'bank_account' => '8880192837',
+            'bank_account_name' => 'KATERING BAROKAH',
+        ]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/profile');
+
+    $user->refresh();
+
+    expect($user->bank_name)->toBe('BCA');
+    expect($user->bank_account)->toBe('8880192837');
+    expect($user->bank_account_name)->toBe('KATERING BAROKAH');
+
+    expect($user->vendor)->not->toBeNull();
+    expect($user->vendor->nama_katering)->toBe('Katering Barokah Mantap');
+    expect($user->vendor->kontak_pic)->toBe('081298765432');
+    expect($user->vendor->alamat)->toBe('Jl. Pendidikan No. 45');
+});

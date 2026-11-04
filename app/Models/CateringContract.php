@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class CateringContract extends Model
 {
     protected $fillable = [
-        'vendor_id', 'judul_kontrak', 'start_date', 'end_date', 
+        'vendor_id', 'judul_kontrak', 'start_date', 'end_date',
         'porsi_dasar', 'harga_per_porsi', 'is_active',
-        'payment_status', 'payment_proof_path', 'paid_at' // <-- Tambahan kolom pembayaran
+        'payment_status', 'payment_proof_path', 'paid_at', // <-- Tambahan kolom pembayaran
     ];
 
     protected function casts(): array
@@ -36,5 +37,39 @@ class CateringContract extends Model
     public function payments()
     {
         return $this->hasMany(ContractPayment::class, 'catering_contract_id');
+    }
+
+    /**
+     * Hitung label minggu berdasarkan tanggal mulai kontrak (Senin s.d. Kamis aktif, Jumat bekal)
+     */
+    public function getWeekLabelForDate($date): string
+    {
+        $start = Carbon::parse($this->start_date)->startOfWeek(Carbon::MONDAY);
+        $taskDate = Carbon::parse($date)->startOfWeek(Carbon::MONDAY);
+        $weekNumber = $start->diffInWeeks($taskDate) + 1;
+        $weekStartStr = $taskDate->translatedFormat('d M');
+        $weekEndStr = $taskDate->copy()->endOfWeek(Carbon::SUNDAY)->translatedFormat('d M Y');
+
+        return "Minggu ke-{$weekNumber} ({$weekStartStr} - {$weekEndStr})";
+    }
+
+    /**
+     * Cek apakah termin pembayaran minggu tertentu sudah pernah dibayar
+     */
+    public function isWeekPaid(string $weekLabel): bool
+    {
+        if ($this->relationLoaded('payments')) {
+            return $this->payments->contains('week_label', $weekLabel);
+        }
+
+        return $this->payments()->where('week_label', $weekLabel)->exists();
+    }
+
+    /**
+     * Kelompokkan task per minggu
+     */
+    public function getWeeklyTasks()
+    {
+        return $this->tasks->groupBy(fn ($task) => $this->getWeekLabelForDate($task->tanggal));
     }
 }

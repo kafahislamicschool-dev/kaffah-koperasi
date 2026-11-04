@@ -7,21 +7,14 @@
 
     <div class="w-full space-y-6 pb-10">
         
-        <!-- Card 1: Informasi Profil -->
+        <!-- Card 1: Informasi Akun (Nama & Email) -->
         <div class="p-6 sm:p-8 bg-white shadow-sm rounded-xl border border-gray-100">
             <div class="max-w-3xl">
                 @include('profile.partials.update-profile-information-form')
             </div>
         </div>
 
-        <!-- Card 2: Ubah Password -->
-        <div class="p-6 sm:p-8 bg-white shadow-sm rounded-xl border border-gray-100">
-            <div class="max-w-3xl">
-                @include('profile.partials.update-password-form')
-            </div>
-        </div>
-
-        <!-- Card 3: Detail Operasional (Hanya Muncul untuk Vendor dan Driver) -->
+        <!-- Card 2: Detail Operasional & Rekening (Hanya Muncul untuk Vendor dan Driver) -->
         @if(auth()->user()->role === 'vendor' || auth()->user()->role === 'driver')
             <div class="p-6 sm:p-8 bg-white shadow-sm rounded-xl border border-gray-100">
                 <div class="max-w-3xl">
@@ -33,6 +26,13 @@
                 </div>
             </div>
         @endif
+
+        <!-- Card 3: Keamanan & Ubah Password -->
+        <div class="p-6 sm:p-8 bg-white shadow-sm rounded-xl border border-gray-100">
+            <div class="max-w-3xl">
+                @include('profile.partials.update-password-form')
+            </div>
+        </div>
 
     </div>
 </x-app-layout>

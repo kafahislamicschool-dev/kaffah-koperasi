@@ -21,12 +21,42 @@
         @if ($errors->any())
             <script>
                 document.addEventListener('DOMContentLoaded', () => {
+                    const errorMessages = @json($errors->all());
                     Swal.fire({
-                        icon: 'error', title: 'Gagal Menyimpan', html: '{!! implode("<br>", $errors->all()) !!}',
+                        icon: 'error',
+                        title: 'Gagal Menyimpan',
+                        html: errorMessages.join('<br>'),
                         customClass: { popup: 'rounded-xl' }
                     });
                 });
             </script>
+        @endif
+
+        @php
+            $vendorUser = auth()->user();
+            $vendorProfile = $vendorUser->vendor;
+            $isProfileComplete = !empty($vendorUser->bank_name) && !empty($vendorUser->bank_account) && !empty($vendorProfile?->kontak_pic);
+        @endphp
+
+        @if (!$isProfileComplete)
+            <!-- Banner Peringatan Lengkapi Rekening & No. HP PIC -->
+            <div class="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-start gap-3.5">
+                    <div class="p-2.5 bg-amber-500 text-white rounded-xl shadow-sm flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-amber-950 text-base">Perhatian: Data Rekening Bank & Nomor WhatsApp Belum Lengkap!</h4>
+                        <p class="text-xs sm:text-sm text-amber-800 mt-1 leading-relaxed">
+                            Admin Koperasi memerlukan <strong>Nomor WhatsApp PIC</strong> dan <strong>Nomor Rekening Bank</strong> Anda untuk verifikasi dan mentransfer pencairan dana mingguan. Tombol pembayaran Admin terkunci jika data belum diisi.
+                        </p>
+                    </div>
+                </div>
+                <a href="{{ route('profile.edit') }}" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-bold shadow transition-all whitespace-nowrap self-start md:self-auto">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    Lengkapi Profil & Rekening
+                </a>
+            </div>
         @endif
 
         <!-- Banner Informasi Flow QC -->
@@ -54,12 +84,7 @@
                 
                 // Kelompokkan lagi tugas di dalam kontrak ini berdasarkan Minggu
                 $groupedByWeek = $contractTasks->groupBy(function($task) use ($contract) {
-                    $start = \Carbon\Carbon::parse($contract->start_date)->startOfWeek(\Carbon\Carbon::MONDAY);
-                    $taskDate = \Carbon\Carbon::parse($task->tanggal)->startOfWeek(\Carbon\Carbon::MONDAY);
-                    $weekNumber = $start->diffInWeeks($taskDate) + 1;
-                    $weekStartStr = $taskDate->translatedFormat('d M');
-                    $weekEndStr = $taskDate->copy()->endOfWeek(\Carbon\Carbon::SUNDAY)->translatedFormat('d M Y');
-                    return "Minggu ke-{$weekNumber} ({$weekStartStr} - {$weekEndStr})";
+                    return $contract->getWeekLabelForDate($task->tanggal);
                 });
             @endphp
 
@@ -161,7 +186,7 @@
                                                 </td>
 
                                                 <td class="py-4 px-6 text-right whitespace-nowrap">
-                                                    @if(in_array($task->status_menu, ['belum_input', 'menunggu_review', 'revisi']) && \Carbon\Carbon::parse($task->tanggal)->format('Y-m-d') >= \Carbon\Carbon::now('Asia/Jakarta')->format('Y-m-d'))
+                                                    @if(!$payment && in_array($task->status_menu, ['belum_input', 'menunggu_review', 'revisi']) && \Carbon\Carbon::parse($task->tanggal)->format('Y-m-d') >= \Carbon\Carbon::now('Asia/Jakarta')->format('Y-m-d'))
                                                         <button @click="taskData = { 
                                                                     id: '{{ $task->id }}', 
                                                                     tanggal: '{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}', 
