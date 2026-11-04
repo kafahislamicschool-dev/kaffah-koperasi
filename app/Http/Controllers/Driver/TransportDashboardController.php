@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Driver;
 
 use App\Http\Controllers\Controller;
 use App\Models\DailyTransportTask;
+use App\Models\TransportContract;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,12 +25,43 @@ class TransportDashboardController extends Controller
             ->with(['contract.student'])
             ->get();
 
+        // Ringkasan Finansial Driver
+        $allContracts = TransportContract::where('driver_id', $driverId)
+            ->with('tasks')
+            ->get();
+
+        $totalSudahDicairkan = 0;
+        $totalBelumDicairkan = 0;
+        $totalTripSelesai = 0;
+
+        foreach ($allContracts as $contract) {
+            $antarSelesai = $contract->tasks->where('status_antar', 'selesai')->count();
+            $jemputSelesai = $contract->tasks->where('status_jemput', 'selesai')->count();
+            $trips = $antarSelesai + $jemputSelesai;
+            $totalTripSelesai += $trips;
+
+            $pendapatanKontrak = $trips * $contract->tarif_per_jalan;
+
+            if ($contract->payment_status === 'lunas') {
+                $totalSudahDicairkan += $pendapatanKontrak;
+            } else {
+                $totalBelumDicairkan += $pendapatanKontrak;
+            }
+        }
+
         $driverProfile = Auth::user()->driver;
         $isProfileComplete = ! empty(Auth::user()->bank_name)
             && ! empty(Auth::user()->bank_account)
             && ! empty($driverProfile?->no_telepon);
 
-        return view('driver.dashboard', compact('tasks', 'today', 'isProfileComplete'));
+        return view('driver.dashboard', compact(
+            'tasks',
+            'today',
+            'isProfileComplete',
+            'totalSudahDicairkan',
+            'totalBelumDicairkan',
+            'totalTripSelesai'
+        ));
     }
 
     public function updateStatus(Request $request, $taskId)

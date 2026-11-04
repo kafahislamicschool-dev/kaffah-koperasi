@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AcademicCalendarController;
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CateringContractController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\TransportContractController;
@@ -22,9 +23,8 @@ Route::middleware(['auth'])->group(function () {
     // ==========================================
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
-        Route::get('/dashboard', function () {
-            return view('dashboard');
-        })->name('admin.dashboard');
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('admin.dashboard');
 
         // Master Data Kalender Akademik (Admin)
         Route::resource('calendar', AcademicCalendarController::class)
@@ -66,6 +66,16 @@ Route::middleware(['auth'])->group(function () {
         // Master Data Siswa (Read-Only)
         Route::get('students', [StudentController::class, 'index'])
             ->name('students.index');
+
+        // Rute Export Data Kontrak Transport (Seluruh & Per-Kontrak)
+        Route::get('transports/export-all/xlsx', [TransportContractController::class, 'exportAllXlsx'])
+            ->name('admin.transports.export-all.xlsx');
+        Route::get('transports/export-all/csv', [TransportContractController::class, 'exportAllCsv'])
+            ->name('admin.transports.export-all.csv');
+        Route::get('transports/{id}/export-xlsx', [TransportContractController::class, 'exportXlsx'])
+            ->name('admin.transports.export.xlsx');
+        Route::get('transports/{id}/export-csv', [TransportContractController::class, 'exportCsv'])
+            ->name('admin.transports.export.csv');
 
         // Rute Manajemen Kontrak Jemputan (Admin)
         Route::resource('transports', TransportContractController::class)
