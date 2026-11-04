@@ -21,6 +21,23 @@
             </script>
         @endif
 
+        @php
+            $hasBankInfo = !empty($contract->driver->bank_name) && !empty($contract->driver->bank_account);
+            $driverDetail = $contract->driver->driver;
+            $phoneRaw = $driverDetail->no_telepon ?? '';
+            $waUrl = null;
+            if (!empty($phoneRaw)) {
+                $cleanPhone = preg_replace('/[^0-9]/', '', $phoneRaw);
+                if (str_starts_with($cleanPhone, '0')) {
+                    $cleanPhone = '62' . substr($cleanPhone, 1);
+                }
+                if (!empty($cleanPhone)) {
+                    $waMsg = rawurlencode("Halo {$contract->driver->name}, saya Admin Koperasi Sekolah ingin mengonfirmasi terkait rekening & pencairan pendapatan armada jemputan siswa: " . ($contract->student->nama_lengkap ?? 'Siswa') . ".");
+                    $waUrl = "https://wa.me/{$cleanPhone}?text={$waMsg}";
+                }
+            }
+        @endphp
+
         <!-- Card Informasi Kontrak & Tagihan -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
             
@@ -36,7 +53,7 @@
                     <div class="grid grid-cols-2 md:grid-cols-3 gap-y-5 gap-x-6">
                         <div>
                             <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider">Nama Siswa</span>
-                            <span class="block text-base font-bold text-gray-900 mt-0.5">{{ $contract->student->name ?? 'Siswa Dummy' }}</span>
+                            <span class="block text-base font-bold text-gray-900 mt-0.5">{{ $contract->student->nama_lengkap ?? '(Siswa)' }}</span>
                         </div>
                         <div>
                             <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider">Driver Armada</span>
@@ -84,16 +101,95 @@
                     </div>
                     
                     @if($contract->payment_status === 'belum_lunas')
-                        <form action="{{ route('admin.transports.pay', $contract->id) }}" method="POST" class="m-0">
-                            @csrf
-                            <button type="submit" onclick="return confirm('Tandai tagihan/gaji ini sebagai LUNAS?')" class="bg-white text-emerald-600 hover:bg-emerald-50 font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center gap-2 border border-white">
-                                Tandai Lunas
+                        @if($hasBankInfo)
+                            <form action="{{ route('admin.transports.pay', $contract->id) }}" method="POST" class="m-0">
+                                @csrf
+                                <button type="button" onclick="confirmPayment(this)" class="bg-white text-emerald-600 hover:bg-emerald-50 font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center gap-2 border border-white">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                    Tandai Lunas
+                                </button>
+                            </form>
+                        @else
+                            <button type="button" onclick="alertRekeningKosong()" class="bg-white/30 cursor-not-allowed text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center gap-2 border border-white/40 backdrop-blur-sm" title="Driver belum melengkapi data rekening">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                                Rekening Belum Diisi
                             </button>
-                        </form>
+                        @endif
                     @endif
                 </div>
             </div>
             
+        </div>
+
+        <!-- INFO REKENING & KONTAK DRIVER -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Kolom 1: Rekening Pencairan Driver -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between">
+                <div>
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        Rekening Pencairan Driver
+                    </h4>
+                    @if($hasBankInfo)
+                        <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-100 flex items-start gap-3">
+                            <div class="p-2.5 bg-white rounded-lg shadow-sm text-emerald-600 flex-shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                            </div>
+                            <div>
+                                <div class="font-bold text-gray-900 text-lg">{{ $contract->driver->bank_name }}</div>
+                                <div class="font-mono text-emerald-700 font-bold tracking-wider text-xl">{{ $contract->driver->bank_account }}</div>
+                                <div class="text-xs text-gray-600 mt-1">a.n. <span class="font-bold uppercase text-gray-900">{{ $contract->driver->bank_account_name ?? $contract->driver->name }}</span></div>
+                            </div>
+                        </div>
+                    @else
+                        <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-amber-800 text-sm flex items-start gap-3">
+                            <svg class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            <div>
+                                <span class="font-bold block mb-1">Driver belum menginput rekening bank!</span>
+                                <span class="text-xs text-amber-700 leading-relaxed block">Tombol pencairan / tandai lunas <strong>otomatis dikunci</strong> sampai driver melengkapi data rekening bank di profilnya.</span>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Kolom 2: Kontak WhatsApp & Detail Armada -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between">
+                <div>
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                        Kontak & Armada Driver
+                    </h4>
+                    
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">Nama Driver:</span>
+                            <span class="font-bold text-gray-800">{{ $contract->driver->name }}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">Nomor Telepon:</span>
+                            <span class="font-bold {{ !empty($phoneRaw) ? 'text-gray-900 font-mono' : 'text-rose-500 italic text-xs' }}">
+                                {{ !empty($phoneRaw) ? $phoneRaw : 'Belum diisi di profil driver' }}
+                            </span>
+                        </div>
+                        @if(!empty($driverDetail?->plat_nomor))
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-500">Kendaraan & Plat:</span>
+                                <span class="font-bold text-gray-800">{{ $driverDetail->jenis_kendaraan ?? 'Kendaraan' }} - <span class="font-mono bg-gray-100 px-1.5 py-0.5 rounded text-xs">{{ $driverDetail->plat_nomor }}</span></span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                @if(!empty($waUrl))
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <a href="{{ $waUrl }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl shadow-sm text-sm transition-colors">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+                            Hubungi Driver via WhatsApp
+                        </a>
+                    </div>
+                @endif
+            </div>
         </div>
 
         <!-- Tabel Jadwal Harian -->
@@ -175,4 +271,35 @@
         </div>
 
     </div>
+
+    <script>
+        function confirmPayment(button) {
+            Swal.fire({
+                title: 'Tandai Lunas Tagihan?',
+                text: 'Pastikan Anda telah mentransfer pendapatan driver ke rekening yang tertera di atas.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#059669',
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: 'Ya, Tandai Lunas',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                customClass: { popup: 'rounded-xl' }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    button.closest('form').submit();
+                }
+            });
+        }
+
+        function alertRekeningKosong() {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Rekening Bank Belum Diisi',
+                text: 'Driver belum mengisi data rekening bank di profilnya. Silakan hubungi driver via WhatsApp agar melengkapi data rekening.',
+                confirmButtonColor: '#059669',
+                customClass: { popup: 'rounded-xl' }
+            });
+        }
+    </script>
 </x-app-layout>

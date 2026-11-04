@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Driver;
 use App\Http\Controllers\Controller;
 use App\Models\DailyTransportTask;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class TransportDashboardController extends Controller
 {
@@ -18,31 +18,55 @@ class TransportDashboardController extends Controller
 
         // Tarik tugas hari ini khusus untuk driver yang sedang login
         $tasks = DailyTransportTask::where('tanggal', $today)
-            ->whereHas('contract', function($q) use ($driverId) {
+            ->whereHas('contract', function ($q) use ($driverId) {
                 $q->where('driver_id', $driverId)->where('is_active', true);
             })
             ->with(['contract.student'])
             ->get();
 
-        return view('driver.dashboard', compact('tasks', 'today'));
+        $driverProfile = Auth::user()->driver;
+        $isProfileComplete = ! empty(Auth::user()->bank_name)
+            && ! empty(Auth::user()->bank_account)
+            && ! empty($driverProfile?->no_telepon);
+
+        return view('driver.dashboard', compact('tasks', 'today', 'isProfileComplete'));
     }
 
     public function updateStatus(Request $request, $taskId)
     {
         $task = DailyTransportTask::findOrFail($taskId);
-        
+
         // Proteksi: Pastikan tugas ini benar-benar milik driver yang login
         if ($task->contract->driver_id !== Auth::id()) {
             abort(403, 'Unauthorized Access');
         }
 
-        // Update status sesuai tombol yang ditekan (Antar atau Jemput)
-        if ($request->has('status_antar')) {
-            $task->update(['status_antar' => $request->status_antar]);
+        // Proteksi: Jika admin sudah mengunci (tidak_masuk), driver tidak bisa override
+        if ($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk') {
+            return back()->withErrors(['error' => 'Jadwal ini telah dikunci oleh Admin karena siswa tidak masuk.']);
         }
-        
+
+        // Nilai yang valid untuk diupdate oleh driver
+        $allowedStatusValues = ['selesai'];
+
+        if ($request->has('status_antar')) {
+            if (! in_array($request->status_antar, $allowedStatusValues)) {
+                abort(422, 'Nilai status tidak valid.');
+            }
+            // Hanya update jika status saat ini masih pending (cegah double-click)
+            if ($task->status_antar === 'pending') {
+                $task->update(['status_antar' => 'selesai']);
+            }
+        }
+
         if ($request->has('status_jemput')) {
-            $task->update(['status_jemput' => $request->status_jemput]);
+            if (! in_array($request->status_jemput, $allowedStatusValues)) {
+                abort(422, 'Nilai status tidak valid.');
+            }
+            // Hanya update jika status saat ini masih pending (cegah double-click)
+            if ($task->status_jemput === 'pending') {
+                $task->update(['status_jemput' => 'selesai']);
+            }
         }
 
         return back()->with('success', 'Status perjalanan berhasil diperbarui!');

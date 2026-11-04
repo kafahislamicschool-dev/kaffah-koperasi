@@ -84,7 +84,7 @@
                                 <tr class="hover:bg-emerald-50/30 transition-colors">
                                     <td class="py-4 px-6">
                                         <div class="flex flex-col">
-                                            <span class="text-sm font-bold text-gray-900">{{ $contract->student->name ?? 'Siswa Dummy' }}</span>
+                                            <span class="text-sm font-bold text-gray-900">{{ $contract->student->nama_lengkap ?? '(Siswa)' }}</span>
                                             <div class="flex items-center gap-2 mt-2">
                                                 @if($contract->no_wa_ortu)
                                                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $contract->no_wa_ortu) }}" target="_blank" title="Chat WA Ortu" class="flex items-center gap-1 text-[10px] font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100 transition-colors">
@@ -207,7 +207,7 @@
                             <select name="student_id" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-500/20">
                                 <option value="">-- Cari Nama Siswa --</option>
                                 @foreach($students as $student)
-                                    <option value="{{ $student->id }}">{{ $student->nis }} - {{ $student->name }}</option>
+                                    <option value="{{ $student->id }}">{{ $student->nis }} - {{ $student->nama_lengkap }} (Kelas {{ $student->kelas ?? '-' }})</option>
                                 @endforeach
                             </select>
                         </div>

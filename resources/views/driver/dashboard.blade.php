@@ -18,6 +18,22 @@
             </script>
         @endif
 
+        @if(!$isProfileComplete)
+            <div class="mb-6 bg-amber-50 border-2 border-amber-300 rounded-xl p-4 flex items-start gap-4">
+                <div class="p-2 bg-amber-100 rounded-lg text-amber-600 flex-shrink-0">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                </div>
+                <div class="flex-1">
+                    <h4 class="font-bold text-amber-900">Profil Belum Lengkap!</h4>
+                    <p class="text-sm text-amber-800 mt-1">Nomor telepon atau rekening bank Anda belum diisi. Admin tidak dapat mentransfer pembayaran sebelum data rekening dilengkapi.</p>
+                    <a href="{{ route('profile.edit') }}" class="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-amber-700 hover:text-amber-900 underline underline-offset-2">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                        Lengkapi Profil & Rekening Sekarang
+                    </a>
+                </div>
+            </div>
+        @endif
+
         <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-600 p-6 rounded-xl text-white shadow-lg">
             <div>
                 <h3 class="text-2xl font-bold">Halo, {{ Auth::user()->name }}!</h3>
@@ -34,7 +50,7 @@
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
                     <div class="p-5 border-b border-gray-100 flex justify-between items-start">
                         <div>
-                            <h4 class="font-bold text-lg text-gray-800">{{ $task->contract->student->name ?? 'Siswa Dummy' }}</h4>
+                            <h4 class="font-bold text-lg text-gray-800">{{ $task->contract->student->nama_lengkap ?? 'Siswa' }}</h4>
                             <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md uppercase tracking-wider mt-1 inline-block">
                                 {{ str_replace('_', ' ', $task->contract->tipe_layanan) }}
                             </span>
@@ -63,7 +79,7 @@
                                         <form action="{{ route('driver.transports.status', $task->id) }}" method="POST">
                                             @csrf @method('PUT')
                                             <input type="hidden" name="status_antar" value="selesai">
-                                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all shadow-sm">
+                                            <button type="button" onclick="confirmTaskCompletion(this, 'antar')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all shadow-sm">
                                                 Konfirmasi Selesai Antar
                                             </button>
                                         </form>
@@ -84,7 +100,7 @@
                                         <form action="{{ route('driver.transports.status', $task->id) }}" method="POST">
                                             @csrf @method('PUT')
                                             <input type="hidden" name="status_jemput" value="selesai">
-                                            <button type="submit" class="w-full bg-[#138ecb] hover:bg-[#107dac] text-white font-bold py-3 rounded-lg transition-all shadow-sm">
+                                            <button type="button" onclick="confirmTaskCompletion(this, 'jemput')" class="w-full bg-[#138ecb] hover:bg-[#107dac] text-white font-bold py-3 rounded-lg transition-all shadow-sm">
                                                 Konfirmasi Selesai Jemput
                                             </button>
                                         </form>
@@ -120,4 +136,26 @@
             @endforelse
         </div>
     </div>
+
+    <script>
+        function confirmTaskCompletion(button, type) {
+            const label = type === 'antar' ? 'Perjalanan Antar (Pagi)' : 'Perjalanan Jemput (Siang)';
+            Swal.fire({
+                title: 'Konfirmasi ' + label + '?',
+                text: 'Pastikan siswa sudah sampai di tujuan dengan selamat.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: type === 'antar' ? '#2563eb' : '#138ecb',
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: 'Ya, Selesai!',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                customClass: { popup: 'rounded-xl' }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    button.closest('form').submit();
+                }
+            });
+        }
+    </script>
 </x-app-layout>

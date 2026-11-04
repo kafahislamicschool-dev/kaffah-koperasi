@@ -81,13 +81,33 @@ class ProfileController extends Controller
                 'jenis_kendaraan' => ['nullable', 'string', 'max:100'],
                 'kapasitas_kursi' => ['required', 'integer', 'min:1'],
                 'kontak_darurat' => ['nullable', 'string', 'max:50'],
+                'no_telepon' => ['required', 'string', 'max:20'],
+                'bank_name' => ['nullable', 'string', 'max:100'],
+                'bank_account' => ['nullable', 'string', 'max:50'],
+                'bank_account_name' => ['nullable', 'string', 'max:255'],
+            ], [
+                'no_telepon.required' => 'Nomor WhatsApp / telepon pribadi driver wajib diisi.',
             ]);
 
             // Update atau Create data di tabel drivers
             $user->driver()->updateOrCreate(
                 ['user_id' => $user->id],
-                $validated
+                [
+                    'nomor_sim' => $validated['nomor_sim'] ?? null,
+                    'plat_nomor' => $validated['plat_nomor'],
+                    'jenis_kendaraan' => $validated['jenis_kendaraan'] ?? null,
+                    'kapasitas_kursi' => $validated['kapasitas_kursi'],
+                    'kontak_darurat' => $validated['kontak_darurat'] ?? null,
+                    'no_telepon' => $validated['no_telepon'],
+                ]
             );
+
+            // Update informasi rekening bank pencairan pada user
+            $user->update([
+                'bank_name' => $validated['bank_name'] ?? null,
+                'bank_account' => $validated['bank_account'] ?? null,
+                'bank_account_name' => $validated['bank_account_name'] ?? null,
+            ]);
         }
 
         return Redirect::route('profile.edit')->with('status', 'detail-updated');

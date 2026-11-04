@@ -116,3 +116,39 @@ test('vendor can update operational details, phone number and bank account', fun
     expect($user->vendor->kontak_pic)->toBe('081298765432');
     expect($user->vendor->alamat)->toBe('Jl. Pendidikan No. 45');
 });
+
+test('driver can update operational details, phone number and bank account', function () {
+    $user = User::factory()->create([
+        'role' => 'driver',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->from('/profile')
+        ->patch('/profile/detail', [
+            'no_telepon' => '085712345678',
+            'nomor_sim' => 'SIM-1234567890',
+            'plat_nomor' => 'B 1234 ABC',
+            'jenis_kendaraan' => 'Toyota Avanza',
+            'kapasitas_kursi' => 7,
+            'kontak_darurat' => '081200001111',
+            'bank_name' => 'Bank Mandiri',
+            'bank_account' => '1370001234567',
+            'bank_account_name' => 'BRYAN DRIVER',
+        ]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/profile');
+
+    $user->refresh();
+
+    expect($user->bank_name)->toBe('Bank Mandiri');
+    expect($user->bank_account)->toBe('1370001234567');
+    expect($user->bank_account_name)->toBe('BRYAN DRIVER');
+
+    expect($user->driver)->not->toBeNull();
+    expect($user->driver->no_telepon)->toBe('085712345678');
+    expect($user->driver->plat_nomor)->toBe('B 1234 ABC');
+    expect($user->driver->jenis_kendaraan)->toBe('Toyota Avanza');
+});
