@@ -86,9 +86,16 @@
                          dan mana yang masih kosong, sebelum memilih. --}}
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mb-4">
                         @foreach ($kelas as $k)
+                            {{-- Nama kelas dan jumlah siswa dibuat SATU baris dengan
+                                 pemisah "·". Sebelumnya dua baris dengan ukuran huruf
+                                 mirip, sehingga terbaca seperti nama kelasnya
+                                 "staff 2" — padahal 2 itu jumlah siswa. --}}
                             <div class="border border-gray-200 rounded-lg px-3 py-2 bg-gray-50/50">
-                                <p class="text-xs font-bold text-gray-700 truncate">{{ $k['nama'] }}</p>
-                                <p class="text-[11px] text-gray-500">{{ $k['total'] }} siswa</p>
+                                <p class="text-xs text-gray-700 truncate">
+                                    <span class="font-bold">{{ $k['nama'] }}</span>
+                                    <span class="text-gray-400">·</span>
+                                    <span class="text-gray-500 font-normal">{{ $k['total'] }} siswa</span>
+                                </p>
                                 <p class="text-[10px] text-gray-400 mt-0.5">
                                     Katering {{ $k['katering'] }}/{{ $k['total'] }} ·
                                     Armada {{ $k['armada'] }}/{{ $k['total'] }}
