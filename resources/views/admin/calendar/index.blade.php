@@ -199,6 +199,15 @@
                             <label class="block text-sm font-semibold text-gray-700 mb-1">Keterangan Libur</label>
                             <input type="text" name="keterangan" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-[#138ecb] focus:ring focus:ring-[#138ecb]/20" placeholder="Contoh: Libur Cuti Bersama Idul Fitri">
                         </div>
+
+                        <div class="flex items-start gap-3 rounded-lg bg-amber-50 border border-amber-200 p-3" x-show="isToday(selectedDate)" x-cloak>
+                            <input type="checkbox" name="allow_today" value="1" id="allowToday"
+                                   class="mt-0.5 h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500/30">
+                            <label for="allowToday" class="text-xs text-amber-800">
+                                <strong>Override hari ini.</strong> Centang hanya jika operasi hari ini memang dibatalkan mendadak.
+                                Jadwal yang sudah <em>selesai</em> tetap aman; yang masih <em>pending</em> akan ditandai libur dan tidak ditagihkan.
+                            </label>
+                        </div>
                     </div>
                     
                     <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 flex-shrink-0">

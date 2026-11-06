@@ -59,6 +59,17 @@ class AcademicCalendarController extends Controller
                 ->withErrors(['tanggal' => $impact['blocked']]);
         }
 
+        // Override hari ini itu langka dan berdampak uang — selalu dicatat
+        // siapa, kapan, dan atas tanggal apa.
+        if ($request->boolean('allow_today')) {
+            \Log::info('Kalender: override libur HARI INI', [
+                'by' => auth()->id(),
+                'email' => auth()->user()?->email,
+                'tanggal' => $validated['tanggal'],
+                'keterangan' => $validated['keterangan'],
+            ]);
+        }
+
         $result = $this->calendar->markHoliday($validated['tanggal'], $validated['keterangan']);
 
         $pesan = 'Hari libur '.Carbon::parse($validated['tanggal'])->translatedFormat('d M Y')
@@ -71,6 +82,12 @@ class AcademicCalendarController extends Controller
         }
         if ($result['transport'] > 0) {
             $pesan .= " {$result['transport']} jadwal armada ditandai libur.";
+        }
+
+        // Kebijakan libur = hari digeser: sampaikan kontrak mana yang
+        // end_date-nya berubah supaya admin tidak kaget.
+        if (! empty($result['shifted'])) {
+            $pesan .= ' Kontrak digeser: '.implode('; ', $result['shifted']).'.';
         }
 
         if ($result['catering'] === 0 && $result['transport'] === 0) {

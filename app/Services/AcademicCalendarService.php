@@ -42,6 +42,17 @@ class AcademicCalendarService
         $warnings = [];
         $blocked = [];
 
+        // Tanggal yang sudah terdaftar: pratinjau harus jujur sejak awal,
+        // jangan sampai admin melihat tombol hijau lalu ditolak oleh
+        // validasi `unique` saat menyimpan.
+        $alreadyRegistered = AcademicCalendar::whereDate('tanggal', $date->format('Y-m-d'))->exists();
+        if ($alreadyRegistered) {
+            $row = AcademicCalendar::whereDate('tanggal', $date->format('Y-m-d'))->first();
+            $blocked[] = $row && $row->is_libur
+                ? 'Tanggal '.$date->format('d M Y').' sudah terdaftar sebagai hari libur.'
+                : 'Tanggal '.$date->format('d M Y').' sudah punya catatan di kalender akademik (bukan libur). Hapus/ubah catatannya dulu bila perlu.';
+        }
+
         $servesCatering = SchedulePattern::servesCatering($date);
         $servesTransport = SchedulePattern::servesTransport($date);
 
@@ -195,8 +206,98 @@ class AcademicCalendarService
                 'is_libur' => true,
             ]);
 
-            return $this->markHolidayTasks($dateString);
+            $result = $this->markHolidayTasks($dateString);
+
+            // Kebijakan: libur = HARI DIGESER, bukan hari hangus. Kontrak
+            // aktif yang kehilangan hari layanannya mendapat hari pengganti
+            // di ujung (end_date mundur), lalu jadwal penggantinya dibuat.
+            $result['shifted'] = $this->shiftEndDates($dateString);
+
+            return $result;
         });
+    }
+
+    /**
+     * Geser end_date kontrak aktif yang terdampak libur, lalu buat jadwal
+     * pengganti di tanggal ujung yang baru.
+     *
+     * Aturan penting:
+     *  - Hanya kontrak `is_active` yang end_date-nya >= tanggal libur.
+     *  - Hanya layanan yang benar-benar kehilangan hari kerja: libur di
+     *    Jumat tidak menggeser katering (katering Senin-Kamis), begitu juga
+     *    sebaliknya.
+     *  - Jadwal pengganti tidak dibuat kalau tanggal ujung baru ternyata
+     *    juga libur (mis. rentang libur panjang) — kontrak tetap bergeser,
+     *    hari pengganinya menunggu libur berikutnya dibuka.
+     */
+    private function shiftEndDates(string $dateString): array
+    {
+        $date = Carbon::parse($dateString);
+        $shifted = [];
+
+        // --- Katering ---------------------------------------------------
+        if (SchedulePattern::servesCatering($date)) {
+            $contracts = \App\Models\CateringContract::where('is_active', true)
+                ->whereDate('end_date', '>=', $dateString)
+                ->get();
+
+            foreach ($contracts as $contract) {
+                $newEnd = Carbon::parse($contract->end_date)->addDay();
+
+                $contract->update(['end_date' => $newEnd->format('Y-m-d')]);
+
+                $created = 0;
+                if (SchedulePattern::servesCatering($newEnd)
+                    && ! $this->isHolidayDate($newEnd->format('Y-m-d'))
+                    && ! \App\Models\DailyCateringTask::where('catering_contract_id', $contract->id)
+                        ->whereDate('tanggal', $newEnd->format('Y-m-d'))->exists()) {
+                    \App\Models\DailyCateringTask::create([
+                        'catering_contract_id' => $contract->id,
+                        'tanggal' => $newEnd->format('Y-m-d'),
+                        'porsi_final' => $contract->porsi_dasar,
+                        'status' => 'pending',
+                        'status_menu' => 'belum_input',
+                    ]);
+                    $created = 1;
+                }
+
+                $shifted[] = "Katering '{$contract->judul_kontrak}' digeser ke {$newEnd->format('d M Y')}"
+                    .($created ? ' (+1 jadwal pengganti)' : ' (hari pengganti menunggu, ujung baru bukan hari layanan / masih libur)');
+            }
+        }
+
+        // --- Armada -----------------------------------------------------
+        if (SchedulePattern::servesTransport($date)) {
+            $contracts = \App\Models\TransportContract::where('is_active', true)
+                ->whereDate('end_date', '>=', $dateString)
+                ->get();
+
+            foreach ($contracts as $contract) {
+                $newEnd = Carbon::parse($contract->end_date)->addDay();
+
+                $contract->update(['end_date' => $newEnd->format('Y-m-d')]);
+
+                $created = 0;
+                if (SchedulePattern::servesTransport($newEnd)
+                    && ! $this->isHolidayDate($newEnd->format('Y-m-d'))
+                    && ! \App\Models\DailyTransportTask::where('transport_contract_id', $contract->id)
+                        ->whereDate('tanggal', $newEnd->format('Y-m-d'))->exists()) {
+                    $defaults = $this->defaultLegStatuses($contract);
+                    \App\Models\DailyTransportTask::create([
+                        'transport_contract_id' => $contract->id,
+                        'tanggal' => $newEnd->format('Y-m-d'),
+                        'status_antar' => $defaults['status_antar'],
+                        'status_jemput' => $defaults['status_jemput'],
+                    ]);
+                    $created = 1;
+                }
+
+                $shifted[] = "Armada '".($contract->driver?->name ?? ('#'.$contract->id))."' digeser ke {$newEnd->format('d M Y')}"
+                    .($created ? ' (+1 jadwal pengganti)' : ' (hari pengganti menunggu, ujung baru bukan hari layanan / masih libur)');
+            }
+        }
+
+        return $shifted;
     }
 
     /**
