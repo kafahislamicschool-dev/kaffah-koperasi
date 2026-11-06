@@ -51,14 +51,23 @@
                     <div>
                         <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Status</p>
                         @php
+                            // Label status memakai bahasa Indonesia, bukan nilai enum
+                            // mentah. "posted/partial/paid" itu istilah database, dan
+                            // admin yang membacanya tidak perlu tahu istilah itu.
                             $badge = match($invoice->status) {
                                 'paid' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                 'partial' => 'bg-amber-50 text-amber-700 border-amber-200',
                                 default => 'bg-blue-50 text-blue-700 border-blue-200',
                             };
+                            $labelStatus = match($invoice->status) {
+                                'paid' => 'Lunas',
+                                'partial' => 'Dibayar Sebagian',
+                                'posted' => 'Belum Dibayar',
+                                default => ucfirst($invoice->status),
+                            };
                         @endphp
                         <span class="inline-flex mt-1 px-2 py-0.5 rounded text-[11px] font-bold border {{ $badge }}">
-                            {{ ucfirst($invoice->status) }}
+                            {{ $labelStatus }}
                         </span>
                     </div>
                     <div>
