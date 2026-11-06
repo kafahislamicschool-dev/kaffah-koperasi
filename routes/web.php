@@ -150,8 +150,16 @@ Route::middleware(['auth'])->group(function () {
             ->name('admin.finance.invoices');
         Route::post('finance/invoices/generate', [InvoiceController::class, 'generate'])
             ->name('admin.finance.invoices.generate');
+        // Rekap CSV untuk tutup buku / dikirim ke kepala sekolah
+        Route::get('finance/invoices/export', [InvoiceController::class, 'exportCsv'])
+            ->name('admin.finance.invoices.export');
+
         Route::get('finance/invoices/{id}', [InvoiceController::class, 'show'])
             ->name('admin.finance.invoices.show');
+
+        // Versi cetak untuk diserahkan ke orang tua (tanpa harga vendor)
+        Route::get('finance/invoices/{id}/print', [InvoiceController::class, 'print'])
+            ->name('admin.finance.invoices.print');
         Route::post('finance/invoices/{id}/pay', [InvoiceController::class, 'storePayment'])
             ->name('admin.finance.invoices.pay');
         Route::get('finance/refund-preview', [InvoiceController::class, 'hitungRefund'])

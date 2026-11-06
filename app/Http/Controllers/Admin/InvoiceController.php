@@ -96,6 +96,74 @@ class InvoiceController extends Controller
     }
 
     /**
+     * Unduh rekap tagihan satu periode sebagai CSV.
+     *
+     * CSV, bukan Excel: admin ibu-ibu biasanya sudah terbiasa membuka file
+     * ini di Excel/Google Sheets, dan CSV tidak butuh library tambahan di
+     * server. Formatnya sengaja dibuat "mentah" (angka tanpa titik ribuan,
+     * tanpa "Rp") supaya bisa langsung di-SUM tanpa dibersihkan dulu.
+     *
+     * Baris pertama diberi BOM UTF-8. Tanpa itu, Excel di Windows membaca
+     * huruf beraksen sebagai karakter rusak.
+     */
+    public function exportCsv(Request $request)
+    {
+        $periode = $request->get('periode', now('Asia/Jakarta')->format('Y-m'));
+
+        $invoices = Invoice::with('payments')
+            ->where('periode', $periode)
+            ->orderBy('class_name')
+            ->orderBy('student_name')
+            ->get();
+
+        $nama = 'tagihan-'.$periode.'.csv';
+
+        return response()->streamDownload(function () use ($invoices) {
+            $out = fopen('php://output', 'w');
+
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'Nomor Tagihan', 'Nama Siswa', 'Kelas', 'Periode',
+                'Total Tagihan', 'Sudah Dibayar', 'Sisa', 'Status', 'Jatuh Tempo',
+            ]);
+
+            foreach ($invoices as $inv) {
+                fputcsv($out, [
+                    $inv->invoice_number,
+                    $inv->student_name,
+                    $inv->class_name ?? '',
+                    $inv->periode,
+                    number_format((float) $inv->total, 2, '.', ''),
+                    number_format($inv->paidAmount(), 2, '.', ''),
+                    number_format($inv->outstanding(), 2, '.', ''),
+                    $inv->status,
+                    $inv->due_date?->format('Y-m-d') ?? '',
+                ]);
+            }
+
+            fclose($out);
+        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Versi cetak tagihan untuk diserahkan ke orang tua.
+     *
+     * Dipisah dari show() dan memakai layout sendiri tanpa sidebar. Alasannya
+     * praktis: admin membuka ini untuk langsung menekan Cetak, dan kalau ikut
+     * layout aplikasi hasil cetaknya kepotong kolom navigasi.
+     *
+     * Yang WAJIB tidak ikut tercetak: cost_price. Itu harga vendor, dan kalau
+     * sampai terlihat orang tua, margin sekolah jadi terbaca dari dokumen.
+     */
+    public function print($id)
+    {
+        $invoice = Invoice::with(['items', 'payments'])->findOrFail($id);
+
+        return view('admin.finance.invoice-print', compact('invoice'));
+    }
+
+    /**
      * Catat uang masuk dari orang tua.
      *
      * Boleh dicicil: setiap baris disimpan terpisah supaya riwayat
