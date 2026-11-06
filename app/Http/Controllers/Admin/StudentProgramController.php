@@ -58,9 +58,18 @@ class StudentProgramController extends Controller
         // karena pembagiannya memang sudah ada di master kelas.
         $kelas = $this->ringkasanKelas();
 
+        // Daftar siswa satu kelas dimuat hanya saat kelasnya dipilih (?kelas=ID).
+        // Kalau semua siswa semua kelas dimuat sekaligus, halaman ini membengkak
+        // jadi beberapa MB saat datanya ribuan — persis masalah yang mau dihindari.
+        $kelasTerpilih = (int) $request->get('kelas');
+        $siswaKelas = $kelasTerpilih > 0
+            ? Student::where('class_id', $kelasTerpilih)->orderBy('name')->get()
+            : collect();
+
         return view('admin.finance.programs', compact(
             'programs', 'periode', 'belumTerdaftar', 'armadaSiap',
-            'cateringContracts', 'transportContracts', 'siswa', 'kelas'
+            'cateringContracts', 'transportContracts', 'siswa', 'kelas',
+            'kelasTerpilih', 'siswaKelas'
         ));
     }
 
@@ -165,12 +174,31 @@ class StudentProgramController extends Controller
             'transport_contract_id' => ['nullable', 'integer', 'required_if:program,armada'],
             'aktif_dari' => ['required', 'date'],
             'aktif_sampai' => ['nullable', 'date', 'after_or_equal:aktif_dari'],
+            // Siswa yang TIDAK ikut walaupun satu kelas. Ini kebutuhan nyata:
+            // dalam satu kelas selalu ada anak yang bawa bekal sendiri atau
+            // sudah diantar orang tuanya, jadi tidak boleh ikut ditagih.
+            'kecuali' => ['nullable', 'array'],
+            'kecuali.*' => ['integer'],
         ]);
 
         $siswa = Student::where('class_id', $validated['class_id'])->orderBy('name')->get();
 
         if ($siswa->isEmpty()) {
             return back()->withErrors(['error' => 'Kelas ini belum punya siswa.']);
+        }
+
+        // Buang yang dikecualikan SEBELUM cek duplikat, supaya hitungan
+        // "dilewati" hanya berarti sudah terdaftar, bukan karena dikecualikan.
+        $kecuali = collect($validated['kecuali'] ?? [])->map(fn ($v) => (int) $v)->flip();
+        $dikecualikan = 0;
+        if ($kecuali->isNotEmpty()) {
+            $sebelum = $siswa->count();
+            $siswa = $siswa->reject(fn ($s) => $kecuali->has($s->id))->values();
+            $dikecualikan = $sebelum - $siswa->count();
+        }
+
+        if ($siswa->isEmpty()) {
+            return back()->withErrors(['error' => 'Semua siswa di kelas ini dikecualikan. Tidak ada yang didaftarkan.']);
         }
 
         // Ambil sekali di luar loop. Kalau dicek per siswa, 1000 siswa berarti
@@ -208,6 +236,9 @@ class StudentProgramController extends Controller
         $pesan = $dibuat.' siswa didaftarkan ke program '.$validated['program'].'.';
         if ($dilewati > 0) {
             $pesan .= ' '.$dilewati.' siswa dilewati karena sudah terdaftar.';
+        }
+        if ($dikecualikan > 0) {
+            $pesan .= ' '.$dikecualikan.' siswa tidak disertakan sesuai pilihan.';
         }
 
         return redirect()->route('admin.finance.programs')->with('success', $pesan);

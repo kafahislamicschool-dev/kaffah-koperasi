@@ -103,11 +103,15 @@
 
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label>
+                            {{-- Ganti kelas = muat ulang halaman dengan ?kelas=ID.
+                                 Dengan begitu daftar siswa hanya memuat SATU kelas,
+                                 bukan seluruh sekolah, jadi halaman tetap ringan. --}}
                             <select name="class_id" required
+                                    onchange="if(this.value){window.location='{{ route('admin.finance.programs') }}?kelas='+this.value}else{window.location='{{ route('admin.finance.programs') }}'}"
                                     class="w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500">
                                 <option value="">— pilih kelas —</option>
                                 @foreach ($kelas as $k)
-                                    <option value="{{ $k['id'] }}" {{ old('class_id') == $k['id'] ? 'selected' : '' }}>
+                                    <option value="{{ $k['id'] }}" {{ (int) old('class_id', $kelasTerpilih) === $k['id'] ? 'selected' : '' }}>
                                         {{ $k['nama'] }} ({{ $k['total'] }} siswa)
                                     </option>
                                 @endforeach
@@ -150,6 +154,36 @@
                             </button>
                         </div>
                     </form>
+
+                    @if ($kelasTerpilih > 0 && $siswaKelas->isNotEmpty())
+                        {{-- Pengecualian per siswa. Selalu ada anak yang bawa bekal
+                             sendiri atau diantar orang tua; tanpa ini seluruh kelas
+                             ikut tertagih dan admin harus membatalkan satu per satu. --}}
+                        <div class="mt-4 border border-amber-200 bg-amber-50/60 rounded-lg p-4">
+                            <p class="text-xs font-bold text-amber-900 mb-1">
+                                Siswa yang tidak disertakan
+                                <span class="font-normal text-amber-700">({{ $siswaKelas->count() }} siswa di kelas ini)</span>
+                            </p>
+                            <p class="text-[11px] text-amber-800 mb-3">
+                                Centang anak yang <strong>tidak ikut</strong>. Yang tidak dicentang akan didaftarkan.
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-64 overflow-y-auto">
+                                @foreach ($siswaKelas as $sk)
+                                    <label class="flex items-center gap-2 px-2 py-2 rounded hover:bg-amber-100/70 cursor-pointer min-h-[44px]">
+                                        <input type="checkbox" name="kecuali[]" value="{{ $sk->id }}"
+                                               {{ in_array($sk->id, (array) old('kecuali', [])) ? 'checked' : '' }}
+                                               class="rounded border-gray-300 text-amber-600 focus:ring-amber-500">
+                                        <span class="text-xs text-gray-700 truncate">
+                                            {{ $sk->nama_lengkap }}
+                                            @if ($sk->nis)
+                                                <span class="text-gray-400">· {{ $sk->nis }}</span>
+                                            @endif
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     <p class="text-[11px] text-gray-400 mt-3">
                         Siswa yang sudah terdaftar aktif di program yang sama akan dilewati, bukan digagalkan —
