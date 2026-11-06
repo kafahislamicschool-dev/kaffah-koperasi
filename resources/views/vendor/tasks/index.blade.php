@@ -225,7 +225,7 @@
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                         LUNAS DITRANSFER ({{ \Carbon\Carbon::parse($payment->created_at)->translatedFormat('d M Y, H:i') }})
                                     </div>
-                                    <a href="{{ Storage::url($payment->payment_proof_path) }}" target="_blank" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold transition-colors shadow-sm w-full sm:w-auto text-center">
+                                    <a href="{{ route('payments.proof', ['type'=>'katering','id'=>$payment->id]) }}" target="_blank" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold transition-colors shadow-sm w-full sm:w-auto text-center">
                                         Lihat Bukti Transfer
                                     </a>
                                 </div>

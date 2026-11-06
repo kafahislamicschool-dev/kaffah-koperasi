@@ -164,7 +164,7 @@
                                         <div class="text-right">
                                             <span class="font-extrabold text-emerald-700 block text-sm">Rp {{ number_format($p->amount, 0, ',', '.') }}</span>
                                             @if($p->payment_proof_path)
-                                                <a href="{{ asset('storage/' . $p->payment_proof_path) }}" target="_blank" class="text-[10px] text-blue-600 hover:underline font-bold inline-block mt-0.5">Lihat Bukti Transfer</a>
+                                                <a href="{{ $p instanceof App\Models\TransportPayment ? route('payments.proof', ['type'=>'armada','id'=>$p->id]) : route('payments.proof', ['type'=>'katering','id'=>$p->id]) }}" target="_blank" class="text-[10px] text-blue-600 hover:underline font-bold inline-block mt-0.5">Lihat Bukti Transfer</a>
                                             @endif
                                         </div>
                                     </div>

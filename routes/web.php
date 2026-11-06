@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CateringContractController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\TransportContractController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\Driver\TransportDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Vendor\CateringTaskController;
@@ -19,6 +20,12 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth'])->group(function () {
+
+    // Bukti transfer: disk privat, diakses hanya lewat sini. Controller
+    // mengecek kepemilikan (admin bebas; vendor/driver hanya file miliknya).
+    Route::get('payments/{type}/{id}/proof', [PaymentProofController::class, 'show'])
+        ->where('type', 'katering|armada')
+        ->name('payments.proof');
 
     // ==========================================
     // 1. ROUTE UNTUK ADMIN

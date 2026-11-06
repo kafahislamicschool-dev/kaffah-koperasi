@@ -362,7 +362,9 @@ class TransportContractController extends Controller
         DB::beginTransaction();
 
         try {
-            $path = $request->file('payment_proof')->store('payments', 'public');
+            // Disk privat: bukti transfer berisi gambar rekening — tidak boleh
+            // diakses tanpa auth + cek kepemilikan lewat route payments.proof.
+            $path = $request->file('payment_proof')->store('payments', 'local');
 
             $contract->payments()->create([
                 'period_label' => $request->period_label,

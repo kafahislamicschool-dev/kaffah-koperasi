@@ -276,7 +276,9 @@ class CateringContractController extends Controller
         DB::beginTransaction();
 
         try {
-            $path = $request->file('payment_proof')->store('payments', 'public');
+            // Disk privat: bukti transfer berisi gambar rekening — tidak boleh
+            // diakses tanpa auth + cek kepemilikan lewat route payments.proof.
+            $path = $request->file('payment_proof')->store('payments', 'local');
 
             $contract->payments()->create([
                 'week_label' => $request->week_label,
@@ -308,7 +310,7 @@ class CateringContractController extends Controller
             // Hapus file gambar cicilan dari disk
             foreach ($contract->payments as $payment) {
                 if ($payment->payment_proof_path) {
-                    Storage::disk('public')->delete($payment->payment_proof_path);
+                    Storage::disk('local')->delete($payment->payment_proof_path);
                 }
             }
 
