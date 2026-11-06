@@ -280,6 +280,14 @@ class CateringContractController extends Controller
             // diakses tanpa auth + cek kepemilikan lewat route payments.proof.
             $path = $request->file('payment_proof')->store('payments', 'local');
 
+            // Jangan pernah menyimpan bukti yang gagal ditulis (lihat catatan
+            // di TransportContractController::markAsPaid — insiden path '0').
+            if (empty($path) || $path === '0') {
+                DB::rollBack();
+
+                return back()->withErrors(['error' => 'Gagal menyimpan bukti transfer ke penyimpanan. Pencairan DIBATALKAN — silakan coba lagi atau hubungi operator server.']);
+            }
+
             $contract->payments()->create([
                 'week_label' => $request->week_label,
                 'amount' => $calculatedAmount,

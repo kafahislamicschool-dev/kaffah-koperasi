@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -366,6 +367,18 @@ class TransportContractController extends Controller
             // diakses tanpa auth + cek kepemilikan lewat route payments.proof.
             $path = $request->file('payment_proof')->store('payments', 'local');
 
+            // Jangan pernah menyimpan bukti yang gagal ditulis.
+            //
+            // Insiden 2026-11-06: direktori disk privat dimiliki root, PHP-FPM
+            // jalan sebagai www-data, `store()` mengembalikan false, dan baris
+            // pembayaran tersimpan dengan path '0'. Pencairan tercatat lunas
+            // tanpa bukti yang bisa dibuka siapa pun.
+            if (empty($path) || $path === '0') {
+                DB::rollBack();
+
+                return back()->withErrors(['error' => 'Gagal menyimpan bukti transfer ke penyimpanan. Pencairan DIBATALKAN — silakan coba lagi atau hubungi operator server.']);
+            }
+
             $contract->payments()->create([
                 'period_label' => $request->period_label,
                 'task_ids' => $tripSelesai->pluck('id')->values()->all(),
@@ -391,6 +404,37 @@ class TransportContractController extends Controller
     /**
      * Export seluruh data kontrak transport ke file Excel (.xlsx)
      */
+    /**
+     * Lampirkan (ulang) bukti transfer pada pencairan yang sudah tercatat.
+     *
+     * Dibutuhkan karena baris lama bisa tersimpan tanpa file nyata — pernah
+     * terjadi path berisi '0' akibat upload gagal yang tidak dilaporkan,
+     * sehingga driver melihat pencairan tanpa bukti apa pun.
+     */
+    public function attachProof(Request $request, $paymentId)
+    {
+        $request->validate([
+            'payment_proof' => ['required', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
+        ]);
+
+        $payment = TransportPayment::with('contract')->findOrFail($paymentId);
+
+        $path = $request->file('payment_proof')->store('payments', 'local');
+
+        if (empty($path) || $path === '0') {
+            return back()->withErrors(['error' => 'Gagal menyimpan bukti transfer ke penyimpanan. Hubungi operator server.']);
+        }
+
+        // Hapus file lama hanya kalau benar-benar ada (jangan hapus path '0').
+        if ($payment->hasProof()) {
+            Storage::disk('local')->delete($payment->payment_proof_path);
+        }
+
+        $payment->update(['payment_proof_path' => $path]);
+
+        return back()->with('success', 'Bukti transfer untuk '.$payment->period_label.' berhasil dilampirkan.');
+    }
+
     public function exportAllXlsx()
     {
         $contracts = TransportContract::with(['driver.driver', 'student', 'tasks'])->orderBy('created_at', 'desc')->get();

@@ -199,6 +199,86 @@
         </div>
         @endif
 
+        <!-- RIWAYAT PENCAIRAN -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+            <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                        Riwayat Pencairan
+                    </h4>
+                    <p class="text-xs text-gray-500">Setiap transfer yang sudah dicatat, beserta buktinya.</p>
+                </div>
+                <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100 self-start sm:self-auto">
+                    {{ $contract->payments->count() }} Pencairan
+                </span>
+            </div>
+
+            @if($contract->payments->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-100">
+                        <thead class="bg-gray-50/60">
+                            <tr>
+                                <th class="py-3 px-6 text-left text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tanggal Cair</th>
+                                <th class="py-3 px-6 text-left text-[10px] font-bold text-gray-400 uppercase tracking-wider">Periode</th>
+                                <th class="py-3 px-6 text-center text-[10px] font-bold text-gray-400 uppercase tracking-wider">Leg</th>
+                                <th class="py-3 px-6 text-right text-[10px] font-bold text-gray-400 uppercase tracking-wider">Nominal</th>
+                                <th class="py-3 px-6 text-center text-[10px] font-bold text-gray-400 uppercase tracking-wider">Bukti</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-xs">
+                            @foreach($contract->payments->sortByDesc('created_at') as $payment)
+                                <tr class="hover:bg-gray-50/50 transition-colors">
+                                    <td class="py-3 px-6 whitespace-nowrap text-gray-600 font-medium">
+                                        {{ $payment->created_at->translatedFormat('d M Y') }}
+                                        <span class="block text-[10px] text-gray-400">{{ $payment->created_at->translatedFormat('H:i') }} WIB</span>
+                                    </td>
+                                    <td class="py-3 px-6">
+                                        <span class="font-bold text-gray-800 block">{{ $payment->periodRange() ?? $payment->period_label }}</span>
+                                        <span class="text-[10px] text-gray-400 block">{{ $payment->period_label }}</span>
+                                    </td>
+                                    <td class="py-3 px-6 text-center">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100">
+                                            {{ $payment->legCount() }} leg
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-6 text-right font-extrabold text-emerald-600 whitespace-nowrap">
+                                        Rp {{ number_format($payment->amount, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3 px-6">
+                                        @if($payment->hasProof())
+                                            <a href="{{ route('payments.proof', ['type' => 'armada', 'id' => $payment->id]) }}" target="_blank"
+                                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-colors">
+                                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                Lihat
+                                            </a>
+                                        @else
+                                            {{-- Baris lama bisa tersimpan tanpa file nyata (path '0' dari
+                                                 upload yang gagal senyap). Admin bisa melampirkan ulang di sini. --}}
+                                            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2">
+                                                <span class="block text-[10px] font-bold text-amber-800 mb-1">Bukti hilang</span>
+                                                <form action="{{ route('admin.transports.attach-proof', $payment->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1.5">
+                                                    @csrf
+                                                    <input type="file" name="payment_proof" required accept="image/jpeg,image/png"
+                                                           class="block w-32 text-[10px] text-gray-600 file:mr-1 file:py-1 file:px-2 file:rounded file:border-0 file:bg-amber-100 file:text-amber-800 file:text-[10px] file:font-bold">
+                                                    <button type="submit" class="px-2 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold whitespace-nowrap">Lampirkan</button>
+                                                </form>
+                                            </div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="p-8 text-center">
+                    <p class="text-sm font-semibold text-gray-700">Belum ada pencairan</p>
+                    <p class="text-xs text-gray-500 mt-1">Riwayat muncul setelah pencairan pertama dicatat.</p>
+                </div>
+            @endif
+        </div>
+
         <!-- INFO REKENING & KONTAK DRIVER -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <!-- Kolom 1: Rekening Pencairan Driver -->

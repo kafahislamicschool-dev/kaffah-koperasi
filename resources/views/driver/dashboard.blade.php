@@ -258,10 +258,11 @@
                         <thead class="bg-gray-50/60">
                             <tr>
                                 <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Cair</th>
-                                <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Termin</th>
+                                <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Periode</th>
                                 <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Siswa</th>
                                 <th class="py-3.5 px-6 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">Leg</th>
                                 <th class="py-3.5 px-6 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Nominal</th>
+                                <th class="py-3.5 px-6 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">Bukti</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-xs">
@@ -269,20 +270,43 @@
                                 <tr class="hover:bg-gray-50/50 transition-colors">
                                     <td class="py-3 px-6 whitespace-nowrap text-gray-600 font-medium">
                                         {{ $payment->created_at->translatedFormat('d M Y') }}
+                                        <span class="block text-[10px] text-gray-400">{{ $payment->created_at->translatedFormat('H:i') }} WIB</span>
                                     </td>
                                     <td class="py-3 px-6">
-                                        <span class="font-bold text-gray-800">{{ $payment->period_label }}</span>
+                                        {{-- Rentang tanggal diturunkan dari task_ids, bukan dari
+                                             ketikan admin — label manual bisa sesingkat "minggu". --}}
+                                        <span class="font-bold text-gray-800 block">
+                                            {{ $payment->periodRange() ?? $payment->period_label }}
+                                        </span>
+                                        @if($payment->periodRange() && $payment->periodRange() !== $payment->period_label)
+                                            <span class="text-[10px] text-gray-400 block">{{ $payment->period_label }}</span>
+                                        @endif
                                     </td>
                                     <td class="py-3 px-6 text-gray-600">
                                         {{ $payment->contract->student->nama_lengkap ?? '-' }}
                                     </td>
                                     <td class="py-3 px-6 text-center">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100">
-                                            {{ is_array($payment->task_ids) ? count($payment->task_ids) : 0 }} task
+                                            {{ $payment->legCount() }} leg
                                         </span>
                                     </td>
                                     <td class="py-3 px-6 text-right font-extrabold text-emerald-600 whitespace-nowrap">
                                         Rp {{ number_format($payment->amount, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3 px-6 text-center">
+                                        @if($payment->hasProof())
+                                            <a href="{{ route('payments.proof', ['type' => 'armada', 'id' => $payment->id]) }}"
+                                               target="_blank"
+                                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-colors">
+                                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                Lihat
+                                            </a>
+                                        @else
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold"
+                                                  title="Bukti transfer belum tersedia — hubungi Admin Koperasi.">
+                                                Belum ada
+                                            </span>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach

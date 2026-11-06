@@ -111,6 +111,11 @@ Route::middleware(['auth'])->group(function () {
         // Rute Bayar Gaji/Tagihan Driver
         Route::post('transports/{id}/pay', [TransportContractController::class, 'markAsPaid'])
             ->name('admin.transports.pay');
+
+        // Lampirkan ulang bukti transfer pada pencairan yang sudah tercatat
+        // (mis. baris lama tanpa file nyata akibat upload gagal senyap).
+        Route::post('transports/payments/{paymentId}/proof', [TransportContractController::class, 'attachProof'])
+            ->name('admin.transports.attach-proof');
     });
 
     // ==========================================
