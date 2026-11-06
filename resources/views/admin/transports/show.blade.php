@@ -101,47 +101,103 @@
                     @endif
                 </div>
 
-                <div>
+                <!-- Padding kanan menjaga teks tidak tertimpa badge status yang
+                     diposisikan absolut di kanan atas kartu. -->
+                <div class="pr-32">
                     <h3 class="text-emerald-100 font-semibold mb-1 text-sm tracking-wide">Total Pendapatan Driver</h3>
                     <p class="text-xs text-emerald-50 opacity-90">Kalkulasi otomatis (Trip Selesai x Tarif Dasar)</p>
                 </div>
                 
-                <div class="mt-5 flex items-end justify-between">
+                <div class="mt-5">
                     <div>
                         <span class="block text-3xl font-extrabold tracking-tight">Rp {{ number_format($totalTagihan, 0, ',', '.') }}</span>
                         <span class="block text-xs mt-1.5 bg-black/10 px-3 py-1 rounded inline-block font-medium">Total: {{ $totalTripSelesai }}x Trip Selesai</span>
                     </div>
-                    
-                    @if($contract->payment_status === 'belum_lunas')
-                        @if($hasBankInfo)
-                            <form action="{{ route('admin.transports.pay', $contract->id) }}" method="POST" enctype="multipart/form-data" class="m-0 flex items-end gap-2">
-                                @csrf
-                                <div>
-                                    <label class="block text-[10px] font-bold text-white/80 uppercase mb-1">Label Termin</label>
-                                    <input type="text" name="period_label" required maxlength="100" placeholder="cth: Minggu ke-2 (10-16 Nov)"
-                                           class="rounded-lg border-white/40 bg-white/95 text-gray-800 text-xs py-1.5 px-2 w-44 focus:border-white focus:ring focus:ring-white/30">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold text-white/80 uppercase mb-1">Bukti Transfer</label>
-                                    <input type="file" name="payment_proof" required accept="image/jpeg,image/png"
-                                           class="text-xs text-white file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white file:text-emerald-700 file:text-xs file:font-bold">
-                                </div>
-                                <button type="button" onclick="confirmPayment(this)" class="bg-white text-emerald-600 hover:bg-emerald-50 font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center gap-2 border border-white">
-                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                    Bayarkan
-                                </button>
-                            </form>
-                        @else
-                            <button type="button" onclick="alertRekeningKosong()" class="bg-white/30 cursor-not-allowed text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center gap-2 border border-white/40 backdrop-blur-sm" title="Driver belum melengkapi data rekening">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                                Rekening Belum Diisi
-                            </button>
-                        @endif
-                    @endif
+                    <div class="mt-4 grid grid-cols-2 gap-3">
+                        <div class="bg-black/10 rounded-lg px-3 py-2">
+                            <span class="block text-[10px] text-emerald-100 uppercase font-bold tracking-wider">Sudah Dicairkan</span>
+                            <span class="block font-extrabold text-sm mt-0.5">Rp {{ number_format($totalDibayar, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="bg-black/10 rounded-lg px-3 py-2">
+                            <span class="block text-[10px] text-emerald-100 uppercase font-bold tracking-wider">Sisa</span>
+                            <span class="block font-extrabold text-sm mt-0.5">Rp {{ number_format($sisaTagihan, 0, ',', '.') }}</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-            
+
         </div>
+
+        <!-- Pencairan: form dipisah ke section full-width.
+             Sebelumnya form 3 kolom ini berada di dalam kartu hijau yang
+             overflow-hidden pada grid lg:grid-cols-3, sehingga tombol
+             "Bayarkan" terpotong di semua lebar layar. -->
+        @if($contract->payment_status === 'belum_lunas')
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+            <div class="flex flex-col gap-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            Pencairan Gaji Driver
+                        </h4>
+                        <p class="text-xs text-gray-500">Nominal dihitung server dari leg selesai yang belum pernah dicairkan.</p>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3 sm:text-right">
+                        <span class="block text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Nominal Pencairan Berikutnya</span>
+                        <span class="block text-2xl font-extrabold text-emerald-700">Rp {{ number_format($nextPayout['amount'], 0, ',', '.') }}</span>
+                        <span class="block text-[11px] text-emerald-600 mt-0.5">
+                            {{ $nextPayout['trips'] }} leg
+                            (antar {{ $nextPayout['antar'] }} + jemput {{ $nextPayout['jemput'] }})
+                            &times; Rp {{ number_format($contract->tarif_per_jalan, 0, ',', '.') }}
+                        </span>
+                    </div>
+                </div>
+
+                @if($hasBankInfo)
+                    @if($nextPayout['trips'] > 0)
+                        <form action="{{ route('admin.transports.pay', $contract->id) }}" method="POST" enctype="multipart/form-data" class="m-0 grid grid-cols-1 md:grid-cols-3 gap-4 items-end border-t border-gray-100 pt-5">
+                            @csrf
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Label Termin</label>
+                                <input type="text" name="period_label" required maxlength="100" placeholder="cth: Minggu ke-2 (10-16 Nov)"
+                                       class="w-full rounded-lg border-gray-300 text-gray-800 text-sm py-2 px-3 focus:border-emerald-500 focus:ring focus:ring-emerald-200">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Bukti Transfer</label>
+                                <input type="file" name="payment_proof" required accept="image/jpeg,image/png"
+                                       class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:text-xs file:font-bold hover:file:bg-emerald-100">
+                            </div>
+                            <button type="button" onclick="confirmPayment(this)"
+                                    data-amount="{{ number_format($nextPayout['amount'], 0, ',', '.') }}"
+                                    data-trips="{{ $nextPayout['trips'] }}"
+                                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                Bayarkan Rp {{ number_format($nextPayout['amount'], 0, ',', '.') }}
+                            </button>
+                        </form>
+                    @else
+                        <div class="border-t border-gray-100 pt-5">
+                            <div class="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-600 flex items-center gap-2">
+                                <svg class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                Belum ada leg selesai yang bisa dicairkan. Tandai perjalanan sebagai selesai terlebih dahulu.
+                            </div>
+                        </div>
+                    @endif
+                @else
+                    <div class="border-t border-gray-100 pt-5">
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-start gap-3">
+                            <svg class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            <div>
+                                <span class="font-bold block mb-0.5">Pencairan terkunci</span>
+                                <span class="text-xs leading-relaxed">Driver belum mengisi data rekening bank. Tombol pencairan aktif setelah rekening dilengkapi.</span>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+        @endif
 
         <!-- INFO REKENING & KONTAK DRIVER -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -239,6 +295,13 @@
                                 <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                     <span class="text-sm font-bold text-gray-900 block">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('l') }}</span>
                                     <span class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d F Y') }}</span>
+                                    @if (($adjustmentCounts[$task->id] ?? 0) > 0)
+                                        <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-200 uppercase tracking-wider"
+                                              title="{{ $adjustmentCounts[$task->id] }} koreksi manual tercatat">
+                                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                            Dikoreksi {{ $adjustmentCounts[$task->id] }}×
+                                        </span>
+                                    @endif
                                 </td>
                                 
                                 <td class="py-3 px-3 sm:py-4 sm:px-6 text-center whitespace-nowrap">
@@ -248,6 +311,8 @@
                                         <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 uppercase tracking-wider border border-emerald-200"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> Selesai</span>
                                     @elseif($task->status_antar === 'tidak_masuk')
                                         <span class="inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 uppercase tracking-wider border border-rose-200">Dibatalkan</span>
+                                    @elseif($task->status_antar === 'libur')
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-500 uppercase tracking-wider border border-slate-200" title="Hari libur akademik — tidak ditagihkan">Libur</span>
                                     @else
                                         <span class="inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 uppercase tracking-wider border border-amber-200">Menunggu</span>
                                     @endif
@@ -260,13 +325,17 @@
                                         <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 uppercase tracking-wider border border-blue-200"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> Selesai</span>
                                     @elseif($task->status_jemput === 'tidak_masuk')
                                         <span class="inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 uppercase tracking-wider border border-rose-200">Dibatalkan</span>
+                                    @elseif($task->status_jemput === 'libur')
+                                        <span class="inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-500 uppercase tracking-wider border border-slate-200" title="Hari libur akademik — tidak ditagihkan">Libur</span>
                                     @else
                                         <span class="inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 uppercase tracking-wider border border-amber-200">Menunggu</span>
                                     @endif
                                 </td>
                                 
                                 <td class="py-3 px-3 sm:py-4 sm:px-6 text-right whitespace-nowrap">
-                                    @if($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk')
+                                    @if($task->status_antar === 'libur' || $task->status_jemput === 'libur')
+                                        <span class="text-xs font-medium italic text-slate-400">Libur akademik</span>
+                                    @elseif($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk')
                                         <form action="{{ route('admin.transports.tasks.update', $task->id) }}" method="POST">
                                             @csrf @method('PUT')
                                             <button type="submit" name="reset_status" value="1" class="text-xs font-bold text-gray-600 hover:text-gray-800 bg-white hover:bg-gray-100 px-4 py-2 rounded-lg transition-colors border border-gray-300 shadow-sm flex items-center justify-end gap-1 ml-auto">
@@ -282,7 +351,18 @@
                                             </button>
                                         </form>
                                     @else
-                                        <span class="text-xs font-medium italic text-gray-400">Terkunci</span>
+                                        {{-- Tanggal lampau yang belum selesai: dulu terkunci mati.
+                                             Sekarang bisa dikoreksi lewat jalur ber-audit. --}}
+                                        <button type="button"
+                                                onclick="adjustLeg(this)"
+                                                data-action="{{ route('admin.transports.tasks.update', $task->id) }}"
+                                                data-date="{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}"
+                                                data-antar="{{ $task->status_antar }}"
+                                                data-jemput="{{ $task->status_jemput }}"
+                                                class="text-xs font-bold text-indigo-700 hover:text-white bg-indigo-50 hover:bg-indigo-600 px-4 py-2 rounded-lg transition-all border border-indigo-200 hover:border-indigo-600 shadow-sm ml-auto flex items-center justify-end gap-1">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                            Koreksi
+                                        </button>
                                     @endif
                                 </td>
                             </tr>
@@ -296,14 +376,24 @@
 
     <script>
         function confirmPayment(button) {
+            // Nominal diambil dari server (TransportBilling::nextPayout), bukan
+            // diketik ulang di JS, supaya yang dikonfirmasi admin = yang dieksekusi.
+            const amount = button.dataset.amount || '0';
+            const trips = button.dataset.trips || '0';
+
             Swal.fire({
-                title: 'Tandai Lunas Tagihan?',
-                text: 'Pastikan Anda telah mentransfer pendapatan driver ke rekening yang tertera di atas.',
+                title: 'Konfirmasi Pencairan',
+                html: '<div class="text-left text-sm space-y-2">'
+                    + '<p>Nominal yang akan dicairkan:</p>'
+                    + '<p class="text-2xl font-extrabold text-emerald-700">Rp ' + amount + '</p>'
+                    + '<p class="text-xs text-gray-500">' + trips + ' leg selesai yang belum pernah dicairkan.</p>'
+                    + '<p class="text-xs text-gray-500 mt-2">Pastikan Anda sudah mentransfer dana ke rekening driver di atas.</p>'
+                    + '</div>',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#059669',
                 cancelButtonColor: '#9ca3af',
-                confirmButtonText: 'Ya, Tandai Lunas',
+                confirmButtonText: 'Ya, Catat Pencairan',
                 cancelButtonText: 'Batal',
                 reverseButtons: true,
                 customClass: { popup: 'rounded-xl' }
@@ -314,14 +404,114 @@
             });
         }
 
-        function alertRekeningKosong() {
+        /**
+         * Koreksi manual satu leg ber-audit.
+         *
+         * Alasan disimpan di textarea Swal (bukan prompt bawaan) karena
+         * koreksi tanpa alasan tidak bisa dipertanggungjawabkan, dan Swal
+         * memberi ruang untuk menjelaskan konsekuensinya lebih dulu.
+         */
+        function adjustLeg(button) {
+            const action = button.dataset.action;
+            const date = button.dataset.date;
+            const antar = button.dataset.antar;
+            const jemput = button.dataset.jemput;
+
+            const LEGS = {
+                status_antar: { label: 'Antar (Pagi)', current: antar },
+                status_jemput: { label: 'Jemput (Siang)', current: jemput }
+            };
+
+            // Leg yang `abaikan` tidak ditawarkan: kontraknya memang tidak
+            // menyediakan layanan itu, jadi tidak ada yang perlu dikoreksi.
+            const options = Object.entries(LEGS)
+                .filter(([, v]) => v.current !== 'abaikan')
+                .map(([key, v]) => {
+                    const badge = v.current === 'selesai'
+                        ? ' <span style="color:#059669">(sudah selesai)</span>'
+                        : ' <span style="color:#d97706">(' + v.current + ')</span>';
+                    return '<option value="' + key + '">' + v.label + badge + '</option>';
+                })
+                .join('');
+
+            if (!options) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Tidak ada leg untuk dikoreksi',
+                    text: 'Kedua leg pada jadwal ini berstatus diabaikan.',
+                    customClass: { popup: 'rounded-xl' }
+                });
+                return;
+            }
+
             Swal.fire({
+                title: 'Koreksi Jadwal',
+                html:
+                    '<div style="text-align:left" class="space-y-3">'
+                    + '<p style="font-size:13px;color:#6b7280">Tanggal <strong>' + date + '</strong>. '
+                    + 'Koreksi dicatat permanen beserta alasannya.</p>'
+                    + '<label style="font-size:12px;font-weight:700;color:#374151">Leg yang dikoreksi</label>'
+                    + '<select id="swal-leg" class="swal2-select" style="display:block;width:100%;margin:4px 0 10px">' + options + '</select>'
+                    + '<label style="font-size:12px;font-weight:700;color:#374151">Status baru</label>'
+                    + '<select id="swal-to" class="swal2-select" style="display:block;width:100%;margin:4px 0 10px">'
+                    + '<option value="selesai">Selesai (ditagihkan)</option>'
+                    + '<option value="tidak_masuk">Tidak Masuk (tidak ditagihkan)</option>'
+                    + '<option value="pending">Pending</option>'
+                    + '</select>'
+                    + '<label style="font-size:12px;font-weight:700;color:#374151">Alasan koreksi</label>'
+                    + '<textarea id="swal-reason" class="swal2-textarea" style="display:block;width:100%;margin:4px 0 0" '
+                    + 'placeholder="mis. Siswa terantar 4 Nov, driver lupa menandai"></textarea>'
+                    + '</div>',
                 icon: 'warning',
-                title: 'Rekening Bank Belum Diisi',
-                text: 'Driver belum mengisi data rekening bank di profilnya. Silakan hubungi driver via WhatsApp agar melengkapi data rekening.',
-                confirmButtonColor: '#059669',
-                customClass: { popup: 'rounded-xl' }
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: 'Simpan Koreksi',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                customClass: { popup: 'rounded-xl' },
+                preConfirm: () => {
+                    const reason = document.getElementById('swal-reason').value.trim();
+                    if (reason.length < 5) {
+                        Swal.showValidationMessage('Alasan wajib diisi minimal 5 karakter.');
+                        return false;
+                    }
+                    return {
+                        leg: document.getElementById('swal-leg').value,
+                        to: document.getElementById('swal-to').value,
+                        reason: reason
+                    };
+                }
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                // Form dibuat dinamis: halaman ini tidak punya form per-baris
+                // untuk koreksi, dan menaruh 20 form tersembunyi lebih mahal.
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = action;
+
+                const token = document.querySelector('meta[name="csrf-token"]');
+                const parts = {
+                    _token: token ? token.content : '',
+                    _method: 'PUT',
+                    adjust_leg: result.value.leg,
+                    adjust_to: result.value.to,
+                    adjust_reason: result.value.reason
+                };
+
+                Object.entries(parts).forEach(([k, v]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = k;
+                    input.value = v;
+                    form.appendChild(input);
+                });
+
+                document.body.appendChild(form);
+                form.submit();
             });
         }
+
     </script>
 </x-app-layout>

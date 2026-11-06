@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\TransportBilling;
 use Illuminate\Database\Eloquent\Model;
 
 class TransportContract extends Model
@@ -41,5 +42,25 @@ class TransportContract extends Model
     public function payments()
     {
         return $this->hasMany(TransportPayment::class, 'transport_contract_id');
+    }
+
+    /**
+     * Sinkronkan payment_status dari data pembayaran yang benar-benar tercatat.
+     *
+     * Dipanggil setiap kali ada pencairan baru. Definisi lunas diambil dari
+     * TransportBilling supaya status tidak pernah dihitung dengan rumus
+     * berbeda dari yang dipakai halaman tagihan.
+     */
+    public function syncPaymentStatus(): string
+    {
+        $this->loadMissing('tasks', 'payments');
+
+        $status = TransportBilling::isSettled($this) ? 'lunas' : 'belum_lunas';
+
+        if ($this->payment_status !== $status) {
+            $this->update(['payment_status' => $status]);
+        }
+
+        return $status;
     }
 }

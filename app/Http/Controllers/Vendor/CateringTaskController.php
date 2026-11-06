@@ -58,6 +58,16 @@ class CateringTaskController extends Controller
             return back()->withErrors(['error' => 'Gagal: Tagihan untuk minggu ini sudah dibayarkan oleh Koperasi, menu tidak dapat diubah.']);
         }
 
+        // 4. Hari libur akademik: tidak ada porsi yang dimasak, jadi tidak ada menu.
+        //
+        // Ini juga menutup kebocoran nyata: dulu blok update di bawah selalu
+        // menulis `status => 'pending'`, sehingga vendor yang menyimpan menu
+        // pada tanggal libur menghapus penanda libur — dan tagihan naik lagi
+        // tanpa ada yang berniat mengubahnya.
+        if (($task->status ?? null) === 'libur') {
+            return back()->withErrors(['error' => 'Gagal: Tanggal ini ditandai libur akademik oleh Koperasi, tidak ada menu yang perlu diajukan.']);
+        }
+
         // Update menu dan ubah status ke 'menunggu_review' agar di-QC Admin
         $task->update([
             'menu_1' => $request->menu_1,
@@ -66,7 +76,8 @@ class CateringTaskController extends Controller
             'menu_4' => $request->menu_4,
             'menu_5' => $request->menu_5,
             'status_menu' => 'menunggu_review',
-            'status' => 'pending',
+            // `status` sengaja TIDAK ditulis di sini. Pengajuan menu hanya
+            // menyentuh status menu; status tagihan milik alur kalender/admin.
         ]);
 
         return back()->with('success', 'Menu berhasil diajukan dan sedang menunggu persetujuan (QC) dari Koperasi.');

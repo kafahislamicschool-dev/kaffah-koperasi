@@ -30,11 +30,26 @@
             </script>
         @endif
 
+        {{-- Peringatan: libur tersimpan tapi 0 jadwal terdampak. Bukan error,
+             tapi juga bukan "berhasil" — admin harus tahu alasannya. --}}
+        @if (session('warning'))
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    Swal.fire({
+                        icon: 'warning', title: 'Tersimpan, tapi...',
+                        html: @json(session('warning')),
+                        customClass: { popup: 'rounded-xl' }
+                    });
+                });
+            </script>
+        @endif
+
         @if ($errors->any())
             <script>
                 document.addEventListener('DOMContentLoaded', () => {
                     Swal.fire({
-                        icon: 'error', title: 'Gagal Menyimpan', html: '{!! implode("<br>", $errors->all()) !!}',
+                        icon: 'error', title: 'Gagal Menyimpan',
+                        html: @json(implode('\n', $errors->all())),
                         customClass: { popup: 'rounded-xl' }
                     });
                 });
@@ -48,7 +63,7 @@
             <div>
                 <h4 class="font-bold text-rose-900">Pentingnya Kalender Akademik</h4>
                 <p class="text-sm text-rose-700 mt-1">
-                    Pastikan Anda mencatat semua <strong>Hari Libur Nasional atau Libur Semester</strong> di sini. Sistem akan secara otomatis melewati tanggal-tanggal ini saat membuat jadwal tugas (task) untuk Vendor Katering.
+                    Pastikan Anda mencatat semua <strong>Hari Libur Nasional atau Libur Semester</strong> di sini. Sistem akan otomatis melewati tanggal ini saat membuat jadwal tugas untuk <strong>Vendor Katering</strong> (Senin&ndash;Kamis) maupun <strong>Armada Jemputan</strong> (Senin&ndash;Jumat), serta menandai jadwal yang sudah terlanjur dibuat agar tidak ikut ditagihkan.
                 </p>
             </div>
         </div>

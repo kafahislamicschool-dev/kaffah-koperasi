@@ -133,7 +133,7 @@
                                             </div>
                                             <div>
                                                 <span class="text-gray-400 block text-[10px]">Total Porsi</span>
-                                                <strong class="text-blue-600">{{ $c->tasks->sum('porsi_final') }} Porsi</strong>
+                                                <strong class="text-blue-600">{{ \App\Support\CateringBilling::portions($c) }} Porsi</strong>
                                             </div>
                                         </div>
                                     </div>

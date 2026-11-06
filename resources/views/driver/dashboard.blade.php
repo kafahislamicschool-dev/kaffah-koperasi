@@ -98,7 +98,12 @@
                     
                     <div class="p-5 bg-gray-50/50 flex-1 flex flex-col gap-4">
                         <!-- Cek Kondisi: Tidak Masuk -->
-                        @if($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk')
+                        @if($task->status_antar === 'libur' || $task->status_jemput === 'libur')
+                            <div class="flex items-center gap-2 text-slate-600 bg-slate-100 p-3 rounded-lg border border-slate-200">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                <span class="font-bold text-sm">Libur Akademik — tidak ada jadwal</span>
+                            </div>
+                        @elseif($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk')
                             <div class="flex items-center gap-2 text-rose-600 bg-rose-50 p-3 rounded-lg border border-rose-200">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                                 <span class="font-bold text-sm">Siswa Tidak Masuk (Dibatalkan)</span>
@@ -173,6 +178,124 @@
                     <p class="text-gray-500 mt-1">Anda bisa bersantai, tidak ada siswa yang harus diantar atau dijemput.</p>
                 </div>
             @endforelse
+        </div>
+
+        {{-- PENGISIAN MUNDUR 7 HARI ----------------------------------------
+             Driver sering lupa menekan "selesai" saat di lapangan. Tanpa
+             bagian ini, perjalanan yang benar-benar terjadi kemarin tidak
+             bisa diklaim siapa pun kecuali admin. --}}
+        @if(isset($backfillTasks) && $backfillTasks->count() > 0)
+            <div class="mt-10 bg-amber-50 border border-amber-200 rounded-2xl overflow-hidden">
+                <div class="p-6 border-b border-amber-200">
+                    <h3 class="font-bold text-lg text-amber-900">Perjalanan Belum Ditandai</h3>
+                    <p class="text-xs text-amber-700 mt-1">
+                        Jadwal 7 hari terakhir yang masih <strong>pending</strong>. Jika perjalanan benar-benar terjadi,
+                        tandai selesai di sini agar ikut diperhitungkan dalam pencairan.
+                    </p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-amber-200">
+                        <thead class="bg-amber-100/50">
+                            <tr>
+                                <th class="py-3 px-4 text-left text-xs font-bold text-amber-800 uppercase tracking-wider">Tanggal</th>
+                                <th class="py-3 px-4 text-left text-xs font-bold text-amber-800 uppercase tracking-wider">Siswa</th>
+                                <th class="py-3 px-4 text-center text-xs font-bold text-amber-800 uppercase tracking-wider">Antar</th>
+                                <th class="py-3 px-4 text-center text-xs font-bold text-amber-800 uppercase tracking-wider">Jemput</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-amber-100">
+                            @foreach($backfillTasks as $task)
+                                <tr class="hover:bg-amber-100/30 transition-colors">
+                                    <td class="py-3 px-4 whitespace-nowrap">
+                                        <span class="text-sm font-bold text-gray-900 block">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('l') }}</span>
+                                        <span class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}</span>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <span class="text-sm font-semibold text-gray-800">{{ $task->contract->student->nama_lengkap ?? 'Siswa' }}</span>
+                                    </td>
+                                    @foreach(['status_antar' => 'Antar', 'status_jemput' => 'Jemput'] as $field => $label)
+                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                            @if($task->{$field} === 'pending')
+                                                <form action="{{ route('driver.transports.status', $task->id) }}" method="POST" class="inline">
+                                                    @csrf @method('PUT')
+                                                    <input type="hidden" name="{{ $field }}" value="selesai">
+                                                    <button type="submit" class="text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-lg transition-colors shadow-sm">
+                                                        Tandai Selesai
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="text-xs font-medium italic text-gray-400">{{ $task->{$field} }}</span>
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
+        {{-- RIWAYAT PENCAIRAN ----------------------------------------------
+             Driver berhak melihat apa yang sudah dibayarkan, bukan hanya
+             totalnya. Tanpa ini, sengketa "sudah/belum dibayar" hanya bisa
+             diselesaikan lewat panel admin. --}}
+        <div class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-800">Riwayat Pencairan</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Catatan transfer yang sudah dilakukan Admin Koperasi.</p>
+                </div>
+                <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100 self-start sm:self-auto">
+                    {{ isset($payoutHistory) ? $payoutHistory->count() : 0 }} Pencairan
+                </span>
+            </div>
+
+            @if(isset($payoutHistory) && $payoutHistory->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-100">
+                        <thead class="bg-gray-50/60">
+                            <tr>
+                                <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Cair</th>
+                                <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Termin</th>
+                                <th class="py-3.5 px-6 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Siswa</th>
+                                <th class="py-3.5 px-6 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">Leg</th>
+                                <th class="py-3.5 px-6 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-xs">
+                            @foreach($payoutHistory as $payment)
+                                <tr class="hover:bg-gray-50/50 transition-colors">
+                                    <td class="py-3 px-6 whitespace-nowrap text-gray-600 font-medium">
+                                        {{ $payment->created_at->translatedFormat('d M Y') }}
+                                    </td>
+                                    <td class="py-3 px-6">
+                                        <span class="font-bold text-gray-800">{{ $payment->period_label }}</span>
+                                    </td>
+                                    <td class="py-3 px-6 text-gray-600">
+                                        {{ $payment->contract->student->nama_lengkap ?? '-' }}
+                                    </td>
+                                    <td class="py-3 px-6 text-center">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100">
+                                            {{ is_array($payment->task_ids) ? count($payment->task_ids) : 0 }} task
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-6 text-right font-extrabold text-emerald-600 whitespace-nowrap">
+                                        Rp {{ number_format($payment->amount, 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="p-10 text-center">
+                    <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <p class="text-sm font-semibold text-gray-700">Belum ada pencairan</p>
+                    <p class="text-xs text-gray-500 mt-1">Riwayat akan muncul setelah admin mencatat transfer pertama.</p>
+                </div>
+            @endif
         </div>
 
         <!-- KONTRAK SISWA BINAAN ARMADA -->

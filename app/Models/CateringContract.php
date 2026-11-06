@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CateringBilling;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
@@ -65,6 +66,24 @@ class CateringContract extends Model
         }
 
         return $this->payments()->where('week_label', $weekLabel)->exists();
+    }
+
+    /**
+     * Sinkronkan payment_status dari pembayaran yang benar-benar tercatat.
+     * Definisi lunas diambil dari CateringBilling (hari libur tidak ditagih)
+     * supaya status tidak dihitung dengan rumus berbeda dari tagihannya.
+     */
+    public function syncPaymentStatus(): string
+    {
+        $this->loadMissing('tasks', 'payments');
+
+        $status = CateringBilling::isSettled($this) ? 'lunas' : 'belum_lunas';
+
+        if ($this->payment_status !== $status) {
+            $this->update(['payment_status' => $status]);
+        }
+
+        return $status;
     }
 
     /**

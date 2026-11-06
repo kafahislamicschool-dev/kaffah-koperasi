@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Driver;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicCalendar;
 use App\Models\DailyTransportTask;
 use App\Models\TransportContract;
+use App\Models\TransportPayment;
+use App\Models\User;
+use App\Notifications\TripCompletedNotification;
+use App\Support\TransportBilling;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 
 class TransportDashboardController extends Controller
 {
@@ -25,6 +31,52 @@ class TransportDashboardController extends Controller
             ->with(['contract.student'])
             ->get();
 
+        // Jendela backfill 7 hari.
+        //
+        // Kenapa perlu: driver sering lupa menekan "selesai" saat di lapangan.
+        // Dulu halaman ini HANYA memuat jadwal hari ini, sehingga perjalanan
+        // yang benar-benar terjadi kemarin menjadi mustahil diisi sendiri oleh
+        // driver — satu-satunya jalan adalah admin (dan itupun dulu tidak ada).
+        // Batas 7 hari menjaga agar ini tetap alat koreksi, bukan celah
+        // mengubah riwayat jauh ke belakang.
+        $backfillFrom = Carbon::today('Asia/Jakarta')->subDays(7)->format('Y-m-d');
+
+        $backfillTasks = DailyTransportTask::where('tanggal', '<', $today)
+            ->where('tanggal', '>=', $backfillFrom)
+            ->where(function ($q) {
+                $q->where('status_antar', 'pending')
+                    ->orWhere('status_jemput', 'pending');
+            })
+            ->where(function ($q) {
+                // Jangan tawarkan leg yang sengaja dikecualikan.
+                $q->where('status_antar', '!=', 'libur')
+                    ->orWhere('status_jemput', '!=', 'libur');
+            })
+            ->whereHas('contract', function ($q) use ($driverId) {
+                $q->where('driver_id', $driverId)->where('is_active', true);
+            })
+            // Jangan tawarkan tanggal yang tercatat libur di kalender, meskipun
+            // kolom statusnya `pending` (lihat alasan di updateStatus).
+            ->whereNotIn('tanggal', AcademicCalendar::where('is_libur', true)
+                ->whereDate('tanggal', '>=', $backfillFrom)
+                ->whereDate('tanggal', '<', $today)
+                ->pluck('tanggal')
+                ->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))
+                ->all())
+            ->with(['contract.student'])
+            ->orderBy('tanggal', 'desc')
+            ->get();
+
+        // Riwayat pencairan: driver berhak melihat apa yang sudah dibayarkan,
+        // bukan hanya totalnya. Tanpa ini, sengketa "sudah/belum dibayar"
+        // hanya bisa diselesaikan dengan membuka panel admin.
+        $payoutHistory = TransportPayment::whereHas('contract', function ($q) use ($driverId) {
+            $q->where('driver_id', $driverId);
+        })
+            ->with(['contract.student'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         // Ringkasan Finansial Driver
         $allContracts = TransportContract::where('driver_id', $driverId)
             ->with(['student', 'tasks'])
@@ -35,12 +87,11 @@ class TransportDashboardController extends Controller
         $totalTripSelesai = 0;
 
         foreach ($allContracts as $contract) {
-            $antarSelesai = $contract->tasks->where('status_antar', 'selesai')->count();
-            $jemputSelesai = $contract->tasks->where('status_jemput', 'selesai')->count();
-            $trips = $antarSelesai + $jemputSelesai;
+            // Satu sumber hitungan dengan halaman admin & pencairan.
+            $trips = \App\Support\TransportBilling::trips($contract);
             $totalTripSelesai += $trips;
 
-            $pendapatanKontrak = $trips * $contract->tarif_per_jalan;
+            $pendapatanKontrak = \App\Support\TransportBilling::amount($contract);
 
             if ($contract->payment_status === 'lunas') {
                 $totalSudahDicairkan += $pendapatanKontrak;
@@ -56,6 +107,8 @@ class TransportDashboardController extends Controller
 
         return view('driver.dashboard', compact(
             'tasks',
+            'backfillTasks',
+            'payoutHistory',
             'allContracts',
             'today',
             'isProfileComplete',
@@ -79,8 +132,54 @@ class TransportDashboardController extends Controller
             return back()->withErrors(['error' => 'Jadwal ini telah dikunci oleh Admin karena siswa tidak masuk.']);
         }
 
+        // Proteksi: hari libur akademik bukan perjalanan yang bisa diklaim.
+        //
+        // Kolom `status_*` saja TIDAK cukup. Kolom itu bisa kembali menjadi
+        // `pending` tanpa libur benar-benar dibatalkan — misalnya admin menekan
+        // "Reset Absen", atau hari libur ditambahkan setelah task terlanjur
+        // dibuat. Dalam kondisi itu penanda di kolom hilang, padahal
+        // kalender masih menyatakan tanggal tersebut libur. Karena itu sumber
+        // kebenarannya adalah kalender, bukan kolom.
+        if ($task->status_antar === 'libur' || $task->status_jemput === 'libur') {
+            return back()->withErrors(['error' => 'Tanggal ini ditandai libur akademik. Tidak ada perjalanan yang bisa diklaim.']);
+        }
+
+        $isCalendarHoliday = AcademicCalendar::where('is_libur', true)
+            ->whereDate('tanggal', Carbon::parse($task->tanggal)->format('Y-m-d'))
+            ->exists();
+
+        if ($isCalendarHoliday) {
+            return back()->withErrors(['error' => 'Tanggal ini tercatat sebagai libur akademik. Perjalanan tidak bisa diklaim; hubungi admin bila perjalanan benar-benar terjadi.']);
+        }
+
+        // Proteksi: jendela backfill.
+        //
+        // Driver boleh mengisi maksimal 7 hari ke belakang (lupa menekan
+        // tombol saat di lapangan), tapi TIDAK boleh mengisi tanggal yang
+        // belum terjadi. Tanpa batas ini, driver bisa mengklaim perjalanan
+        // berbulan-bulan lalu dan tagihannya langsung membengkak.
+        $taskDate = Carbon::parse($task->tanggal)->startOfDay();
+        $today = Carbon::today('Asia/Jakarta');
+        $earliest = $today->copy()->subDays(7);
+
+        if ($taskDate->gt($today)) {
+            return back()->withErrors(['error' => 'Jadwal ini belum berlangsung.']);
+        }
+
+        if ($taskDate->lt($earliest)) {
+            return back()->withErrors(['error' => 'Jadwal ini lebih dari 7 hari lalu. Hubungi admin untuk koreksi.']);
+        }
+
+        // Proteksi: jangan sentuh jadwal yang sudah masuk pencairan.
+        // Uang sudah keluar; menambah leg di sini akan membuat laporan surut.
+        if (app(\App\Services\AcademicCalendarService::class)->isInPaidPayout($task)) {
+            return back()->withErrors(['error' => 'Jadwal ini sudah masuk pencairan. Perubahan ditolak.']);
+        }
+
         // Nilai yang valid untuk diupdate oleh driver
         $allowedStatusValues = ['selesai'];
+
+        $completedLegs = [];
 
         if ($request->has('status_antar')) {
             if (! in_array($request->status_antar, $allowedStatusValues)) {
@@ -89,6 +188,7 @@ class TransportDashboardController extends Controller
             // Hanya update jika status saat ini masih pending (cegah double-click)
             if ($task->status_antar === 'pending') {
                 $task->update(['status_antar' => 'selesai']);
+                $completedLegs[] = 'antar';
             }
         }
 
@@ -99,9 +199,57 @@ class TransportDashboardController extends Controller
             // Hanya update jika status saat ini masih pending (cegah double-click)
             if ($task->status_jemput === 'pending') {
                 $task->update(['status_jemput' => 'selesai']);
+                $completedLegs[] = 'jemput';
             }
         }
 
-        return back()->with('success', 'Status perjalanan berhasil diperbarui!');
+        if (empty($completedLegs)) {
+            return back()->withErrors(['error' => 'Tidak ada leg yang bisa diperbarui (sudah selesai atau terkunci).']);
+        }
+
+        // Tagihan kontrak ikut bergerak setelah leg baru selesai.
+        $task->load('contract');
+        $task->contract?->syncPaymentStatus();
+
+        // Notifikasi admin: satu notifikasi per leg yang benar-benar selesai,
+        // supaya admin tahu ada pencairan yang menunggu tanpa harus membuka
+        // kontrak satu per satu.
+        $this->notifyAdmins($task, $completedLegs);
+
+        $count = count($completedLegs);
+        $pesan = $count === 1
+            ? 'Status perjalanan berhasil diperbarui!'
+            : 'Kedua leg perjalanan berhasil diperbarui!';
+
+        // Beri tahu bila ini pengisian mundur, supaya driver sadar bukan hari ini.
+        if ($taskDate->lt($today)) {
+            $pesan .= ' (diisi mundur untuk '.$taskDate->translatedFormat('d M Y').')';
+        }
+
+        return back()->with('success', $pesan);
+    }
+
+    /** Kirim notifikasi ke seluruh admin aktif. */
+    private function notifyAdmins(DailyTransportTask $task, array $legs): void
+    {
+        $task->loadMissing('contract.student');
+
+        $admins = User::where('role', 'admin')->where('is_active', true)->get();
+
+        if ($admins->isEmpty()) {
+            return;
+        }
+
+        $driverName = Auth::user()->name ?? 'Driver';
+
+        foreach ($legs as $leg) {
+            // Gagal kirim notifikasi tidak boleh menggagalkan penyimpanan status:
+            // perjalanan sudah tercatat, dan admin tetap bisa melihatnya.
+            try {
+                Notification::send($admins, new TripCompletedNotification($task, $leg, $driverName));
+            } catch (\Throwable $e) {
+                \Log::warning('Gagal mengirim notifikasi trip selesai: '.$e->getMessage());
+            }
+        }
     }
 }

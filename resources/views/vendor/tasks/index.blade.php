@@ -101,7 +101,9 @@
                 <div class="space-y-6">
                     @foreach($groupedByWeek as $weekLabel => $tasksInWeek)
                         @php
-                            $subTotalPorsi = $tasksInWeek->sum('porsi_final');
+                            // Task hari libur tidak ditagihkan — angka vendor harus sama
+                            // dengan angka admin (App\Support\CateringBilling).
+                            $subTotalPorsi = \App\Support\CateringBilling::portionsOf($tasksInWeek);
                             $subTotalTagihan = $subTotalPorsi * $contract->harga_per_porsi;
                             
                             // Cek apakah Admin sudah bayar minggu ini

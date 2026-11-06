@@ -28,11 +28,14 @@ class VendorDashboardController extends Controller
         $totalPorsi = 0;
 
         foreach ($contracts as $contract) {
-            $tagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-            $dibayar = $contract->payments->sum('amount');
+            // Satu pintu dengan halaman admin (App\Support\CateringBilling):
+            // task hari libur tidak ditagihkan, jadi vendor melihat angka yang
+            // sama dengan yang dipakai admin saat mencairkan.
+            $tagihan = \App\Support\CateringBilling::amount($contract);
+            $dibayar = \App\Support\CateringBilling::paidAmount($contract);
             $totalTagihan += $tagihan;
             $totalSudahDicairkan += $dibayar;
-            $totalPorsi += $contract->tasks->sum('porsi_final');
+            $totalPorsi += \App\Support\CateringBilling::portions($contract);
         }
 
         $totalBelumDicairkan = max(0, $totalTagihan - $totalSudahDicairkan);

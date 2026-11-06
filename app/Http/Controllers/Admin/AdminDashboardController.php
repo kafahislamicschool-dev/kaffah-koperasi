@@ -29,8 +29,9 @@ class AdminDashboardController extends Controller
         $totalCateringDibayar = 0;
 
         foreach ($cateringContracts as $contract) {
-            $tagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-            $dibayar = $contract->payments->sum('amount');
+            // Satu pintu: hari libur tidak ditagihkan (App\Support\CateringBilling).
+            $tagihan = \App\Support\CateringBilling::amount($contract);
+            $dibayar = \App\Support\CateringBilling::paidAmount($contract);
             $totalCateringTagihan += $tagihan;
             $totalCateringDibayar += $dibayar;
         }
@@ -43,10 +44,8 @@ class AdminDashboardController extends Controller
         $totalTransportSisa = 0;
 
         foreach ($transportContracts as $tc) {
-            $tripAntar = $tc->tasks ? $tc->tasks->where('status_antar', 'selesai')->count() : 0;
-            $tripJemput = $tc->tasks ? $tc->tasks->where('status_jemput', 'selesai')->count() : 0;
-            $trips = $tripAntar + $tripJemput;
-            $tagihan = $trips * $tc->tarif_per_jalan;
+            // Satu pintu dengan halaman & pencairan (App\Support\TransportBilling).
+            $tagihan = \App\Support\TransportBilling::amount($tc);
 
             $totalTransportTagihan += $tagihan;
             if ($tc->payment_status === 'lunas') {

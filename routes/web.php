@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AcademicCalendarController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CateringContractController;
 use App\Http\Controllers\Admin\StudentController;
@@ -28,6 +29,11 @@ Route::middleware(['auth'])->group(function () {
             ->name('admin.dashboard');
 
         // Master Data Kalender Akademik (Admin)
+        // Pratinjau dampak didaftarkan SEBELUM resource supaya tidak tertelan
+        // route wildcard `calendar/{calendar}`.
+        Route::post('calendar/preview', [AcademicCalendarController::class, 'preview'])
+            ->name('admin.calendar.preview');
+
         Route::resource('calendar', AcademicCalendarController::class)
             ->names('admin.calendar')
             ->only(['index', 'store', 'destroy']);
@@ -86,6 +92,14 @@ Route::middleware(['auth'])->group(function () {
         // Rute Intervensi Admin (Tandai Tidak Masuk)
         Route::put('transports/tasks/{taskId}', [TransportContractController::class, 'updateTask'])
             ->name('admin.transports.tasks.update');
+
+        // Lonceng notifikasi admin (trip selesai oleh driver)
+        Route::get('notifications', [NotificationController::class, 'index'])
+            ->name('admin.notifications.index');
+        Route::get('notifications/{id}/read', [NotificationController::class, 'read'])
+            ->name('admin.notifications.read');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])
+            ->name('admin.notifications.read-all');
 
         // Rute Bayar Gaji/Tagihan Driver
         Route::post('transports/{id}/pay', [TransportContractController::class, 'markAsPaid'])

@@ -174,12 +174,12 @@
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($contracts as $contract)
                                 @php
-                                    // Kalkulasi real-time (butuh relation 'tasks' di-load dari Controller)
-                                    $tripAntarSelesai = $contract->tasks ? $contract->tasks->where('status_antar', 'selesai')->count() : 0;
-                                    $tripJemputSelesai = $contract->tasks ? $contract->tasks->where('status_jemput', 'selesai')->count() : 0;
-                                    $totalTripSelesai = $tripAntarSelesai + $tripJemputSelesai;
-                                    
-                                    $akumulasiPendapatan = $totalTripSelesai * $contract->tarif_per_jalan;
+                                    // Satu sumber hitungan: leg selesai x tarif (lihat App\Support\TransportBilling).
+                                    // Jangan hitung ulang di sini — rumus lokal di blade pernah bikin
+                                    // angka halaman beda dengan angka yang dieksekusi server.
+                                    $breakdown = \App\Support\TransportBilling::breakdown($contract);
+                                    $totalTripSelesai = $breakdown['total'];
+                                    $akumulasiPendapatan = \App\Support\TransportBilling::amount($contract);
                                     $tarifHarian = $contract->tipe_layanan === 'antar_jemput' ? ($contract->tarif_per_jalan * 2) : $contract->tarif_per_jalan;
                                 @endphp
                                 <tr x-show="matches('{{ strtolower(addslashes($contract->student->nama_lengkap ?? '')) }}', '{{ strtolower(addslashes($contract->driver->name ?? '')) }}', '{{ $contract->payment_status }}')" class="hover:bg-emerald-50/30 transition-colors">

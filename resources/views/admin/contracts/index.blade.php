@@ -172,9 +172,10 @@
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($contracts as $contract)
                                 @php
-                                    // Hitung Tagihan Berdasarkan Porsi Task Harian
-                                    $totalTagihan = $contract->tasks->sum(fn($t) => $t->porsi_final * $contract->harga_per_porsi);
-                                    $totalDibayar = $contract->payments->sum('amount');
+                                    // Hitung tagihan lewat CateringBilling (satu pintu dengan
+                                    // controller & export; task hari libur tidak ditagihkan).
+                                    $totalTagihan = \App\Support\CateringBilling::amount($contract);
+                                    $totalDibayar = \App\Support\CateringBilling::paidAmount($contract);
                                     $sisaTagihan = max(0, $totalTagihan - $totalDibayar);
                                     
                                     // Tentukan Status Dinamis

@@ -81,12 +81,18 @@ class ProfileController extends Controller
                 'jenis_kendaraan' => ['nullable', 'string', 'max:100'],
                 'kapasitas_kursi' => ['required', 'integer', 'min:1'],
                 'kontak_darurat' => ['nullable', 'string', 'max:50'],
-                'no_telepon' => ['required', 'string', 'max:20'],
+                // Nomor ini dipakai untuk tautan WhatsApp ke driver. Tanpa
+                // validasi format, nomor 9 digit seperti `089271636` lolos
+                // (live) padahal wa.me menolaknya — tautan komunikasi mati
+                // tanpa error di mana pun.
+                'no_telepon' => ['required', 'string', 'min:10', 'max:20', 'regex:/^(\+62|62|0)8[0-9]{7,13}$/'],
                 'bank_name' => ['nullable', 'string', 'max:100'],
                 'bank_account' => ['nullable', 'string', 'max:50'],
                 'bank_account_name' => ['nullable', 'string', 'max:255'],
             ], [
                 'no_telepon.required' => 'Nomor WhatsApp / telepon pribadi driver wajib diisi.',
+                'no_telepon.min' => 'Nomor WhatsApp terlalu pendek. Gunakan format 08xxxxxxxxxx.',
+                'no_telepon.regex' => 'Format nomor tidak valid. Gunakan 08xxxxxxxxxx atau +628xxxxxxxxxx.',
             ]);
 
             // Update atau Create data di tabel drivers

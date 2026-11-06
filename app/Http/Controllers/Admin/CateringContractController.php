@@ -9,6 +9,7 @@ use App\Models\DailyCateringTask;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Support\CateringBilling;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -30,8 +31,9 @@ class CateringContractController extends Controller
         $grandTotalDibayar = 0;
 
         foreach ($contracts as $contract) {
-            $totalTagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-            $totalDibayar = $contract->payments->sum('amount');
+            // Satu pintu: porsi & rupiah dihitung CateringBilling (hari libur dikecualikan).
+            $totalTagihan = CateringBilling::amount($contract);
+            $totalDibayar = CateringBilling::paidAmount($contract);
             $grandTotalTagihan += $totalTagihan;
             $grandTotalDibayar += $totalDibayar;
         }
@@ -87,7 +89,14 @@ class CateringContractController extends Controller
      */
     private function generateTasksForContract(CateringContract $contract): int
     {
-        $holidays = AcademicCalendar::where('tanggal', '>=', $contract->start_date)
+        // Hanya baris yang benar-benar libur yang boleh melewati hari.
+        //
+        // Dulu semua baris AcademicCalendar dianggap libur, sehingga catatan
+        // seperti "Ujian Semester" atau "Hari Besar" (is_libur = false) ikut
+        // menghapus hari tagihan tanpa terlihat di layar mana pun. Jalur
+        // armada sudah memfilter `is_libur`; sekarang keduanya sama.
+        $holidays = AcademicCalendar::where('is_libur', true)
+            ->where('tanggal', '>=', $contract->start_date)
             ->where('tanggal', '<=', $contract->end_date)
             ->get()
             ->map(fn ($libur) => Carbon::parse($libur->tanggal)->format('Y-m-d'))
@@ -125,24 +134,28 @@ class CateringContractController extends Controller
 
         $today = Carbon::today('Asia/Jakarta')->format('Y-m-d');
 
-        // Otomatis tandai tugas yang sudah lewat harinya menjadi 'selesai' secara efisien
+        // Otomatis tandai tugas yang sudah lewat harinya menjadi 'selesai'.
+        //
+        // `libur` WAJIB dikecualikan. Sebelumnya filter hanya `!= 'selesai'`,
+        // sehingga task libur ikut disapu menjadi `selesai` — dan karena
+        // CateringBilling menghitung `selesai` sebagai ditagihkan, membuka
+        // halaman ini setelah menandai libur justru menaikkan tagihan lagi
+        // tanpa ada yang mengubah apa pun secara sengaja.
         DailyCateringTask::where('catering_contract_id', $contract->id)
             ->whereDate('tanggal', '<', $today)
-            ->where('status', '!=', 'selesai')
+            ->whereNotIn('status', ['selesai', 'libur'])
             ->update(['status' => 'selesai']);
 
         // Refresh relasi tugas agar status terkini tampil
         $contract->load(['tasks' => fn ($q) => $q->orderBy('tanggal', 'asc')]);
 
-        $totalTagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-        $totalDibayar = $contract->payments->sum('amount');
-        $sisaTagihan = $totalTagihan - $totalDibayar;
+        $totalTagihan = CateringBilling::amount($contract);
+        $totalDibayar = CateringBilling::paidAmount($contract);
+        $sisaTagihan = max(0, $totalTagihan - $totalDibayar);
 
-        // Sinkronisasi status pelunasan kontrak
-        $expectedStatus = ($totalTagihan > 0 && $sisaTagihan <= 0) ? 'lunas' : 'belum_lunas';
-        if ($contract->payment_status !== $expectedStatus) {
-            $contract->update(['payment_status' => $expectedStatus]);
-        }
+        // Sinkronisasi status pelunasan kontrak — definisi lunas ikut CateringBilling
+        // supaya status tidak pernah dihitung dengan rumus berbeda dari tagihannya.
+        $contract->syncPaymentStatus();
 
         return view('admin.contracts.show', compact('contract', 'totalTagihan', 'totalDibayar', 'sisaTagihan', 'today'));
     }
@@ -156,6 +169,12 @@ class CateringContractController extends Controller
         // Validasi Bisnis: Jika minggu ini sudah dibayarkan lunas ke vendor, porsi TERKUNCI PERMANEN
         if ($task->isPaid()) {
             return back()->withErrors(['error' => 'Gagal: Tagihan untuk minggu ini sudah dibayarkan kepada Vendor. Porsi terkunci untuk menjaga keakuratan laporan keuangan.']);
+        }
+
+        // Hari libur: porsi tidak relevan dan penandanya tidak boleh hilang.
+        if ($task->status === 'libur'
+            || app(\App\Services\AcademicCalendarService::class)->isHolidayDate($task->tanggal)) {
+            return back()->withErrors(['error' => 'Tanggal ini ditandai libur akademik oleh Koperasi. Porsi tidak dapat disesuaikan; batalkan libur lewat halaman Kalender Akademik bila perlu.']);
         }
 
         $taskDateStr = Carbon::parse($task->tanggal)->format('Y-m-d');
@@ -187,16 +206,31 @@ class CateringContractController extends Controller
         $today = Carbon::today('Asia/Jakarta')->format('Y-m-d');
         $taskDate = Carbon::parse($task->tanggal)->format('Y-m-d');
 
+        // Hari libur akademik: status operasional TIDAK boleh disentuh.
+        //
+        // `status => 'siap_dikirim'` / `'pending'` di bawah akan menghapus
+        // penanda `libur`, dan karena CateringBilling menagih semua status
+        // selain `libur`, review menu pada tanggal libur langsung menaikkan
+        // tagihan. Menu tetap bisa direview; hanya status tagihannya dijaga.
+        $isHoliday = $task->status === 'libur'
+            || app(\App\Services\AcademicCalendarService::class)->isHolidayDate($task->tanggal);
+
         // Jika hari sudah lewat, status tugas tetap selesai. Jika hari ini/mendatang, ikuti status review
         $operationalStatus = ($taskDate < $today)
             ? 'selesai'
             : ($request->status_menu === 'disetujui' ? 'siap_dikirim' : 'pending');
 
-        $task->update([
-            'status_menu' => $request->status_menu,
-            'catatan_admin' => $request->status_menu === 'revisi' ? $request->catatan_admin : null,
-            'status' => $operationalStatus,
-        ]);
+        $task->update($isHoliday
+            ? [
+                'status_menu' => $request->status_menu,
+                'catatan_admin' => $request->status_menu === 'revisi' ? $request->catatan_admin : null,
+                // status sengaja dipertahankan `libur`
+            ]
+            : [
+                'status_menu' => $request->status_menu,
+                'catatan_admin' => $request->status_menu === 'revisi' ? $request->catatan_admin : null,
+                'status' => $operationalStatus,
+            ]);
 
         $pesan = $request->status_menu === 'disetujui' ? 'Menu berhasil disetujui.' : 'Catatan revisi berhasil dikirim ke Vendor.';
 
@@ -231,7 +265,9 @@ class CateringContractController extends Controller
             return back()->withErrors(['error' => 'Gagal: Minggu tagihan tidak valid atau tidak memiliki penugasan.']);
         }
 
-        $calculatedAmount = $tasksInWeek->sum('porsi_final') * $contract->harga_per_porsi;
+        // Nominal dihitung server-side lewat CateringBilling. Task hari libur
+        // di dalam minggu ini tidak ikut ditagihkan.
+        $calculatedAmount = CateringBilling::weekAmount($contract, $request->week_label);
 
         if ($calculatedAmount <= 0) {
             return back()->withErrors(['error' => 'Gagal: Total tagihan untuk minggu ini adalah Rp 0. Tidak ada yang perlu dibayarkan.']);
@@ -248,12 +284,10 @@ class CateringContractController extends Controller
                 'payment_proof_path' => $path,
             ]);
 
-            // Cek apakah seluruh kontrak sudah lunas
-            $totalTagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-            $totalDibayar = $contract->payments()->sum('amount');
-            if ($totalTagihan > 0 && ($totalTagihan - $totalDibayar) <= 0) {
-                $contract->update(['payment_status' => 'lunas']);
-            }
+            // Cek apakah seluruh kontrak sudah lunas — pakai definisi yang sama
+            // dengan halaman tagihan & export.
+            $contract->load('tasks', 'payments');
+            $contract->syncPaymentStatus();
 
             DB::commit();
 
@@ -333,9 +367,9 @@ class CateringContractController extends Controller
 
         foreach ($contracts as $contract) {
             $row++;
-            $totalPorsi = $contract->tasks->sum('porsi_final');
-            $tagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-            $dibayar = $contract->payments->sum('amount');
+            $totalPorsi = CateringBilling::portions($contract);
+            $tagihan = CateringBilling::amount($contract);
+            $dibayar = CateringBilling::paidAmount($contract);
             $sisa = max(0, $tagihan - $dibayar);
 
             $statusText = ($tagihan > 0 && $sisa <= 0) ? 'LUNAS' : ($dibayar > 0 ? 'SEBAGIAN (NYICIL)' : 'BELUM LUNAS');
@@ -432,9 +466,9 @@ class CateringContractController extends Controller
             $totalDibayar = 0;
 
             foreach ($contracts as $contract) {
-                $subPorsi = $contract->tasks->sum('porsi_final');
-                $subTagihan = $contract->tasks->sum(fn ($t) => $t->porsi_final * $contract->harga_per_porsi);
-                $subDibayar = $contract->payments->sum('amount');
+                $subPorsi = CateringBilling::portions($contract);
+                $subTagihan = CateringBilling::amount($contract);
+                $subDibayar = CateringBilling::paidAmount($contract);
                 $subSisa = max(0, $subTagihan - $subDibayar);
                 $statusText = ($subTagihan > 0 && $subSisa <= 0) ? 'LUNAS' : ($subDibayar > 0 ? 'NYICIL' : 'BELUM LUNAS');
 
@@ -536,7 +570,10 @@ class CateringContractController extends Controller
 
         foreach ($groupedTasks as $weekLabel => $tasksInWeek) {
             $row++;
-            $subTotalPorsi = $tasksInWeek->sum('porsi_final');
+            // Task hari libur tidak ditagihkan: porsi & subtotal dihitung
+            // dari task yang boleh ditagih saja.
+            $tasksBillable = $tasksInWeek->reject(fn ($t) => CateringBilling::isHoliday($t));
+            $subTotalPorsi = $tasksBillable->sum('porsi_final');
             $subTotalTagihan = $subTotalPorsi * $contract->harga_per_porsi;
             $payment = $contract->payments->firstWhere('week_label', $weekLabel);
 
@@ -688,7 +725,8 @@ class CateringContractController extends Controller
             $totalDibayar = 0;
 
             foreach ($groupedTasks as $weekLabel => $tasksInWeek) {
-                $subPorsi = $tasksInWeek->sum('porsi_final');
+                $tasksBillable = $tasksInWeek->reject(fn ($t) => CateringBilling::isHoliday($t));
+                $subPorsi = $tasksBillable->sum('porsi_final');
                 $subTagihan = $subPorsi * $contract->harga_per_porsi;
                 $payment = $contract->payments->firstWhere('week_label', $weekLabel);
 
@@ -723,8 +761,8 @@ class CateringContractController extends Controller
                 fputcsv($handle, [
                     $rNo++,
                     Carbon::parse($task->tanggal)->translatedFormat('l, d M Y'),
-                    $task->porsi_final,
-                    $task->porsi_final * $contract->harga_per_porsi,
+                    CateringBilling::isHoliday($task) ? 0 : $task->porsi_final,
+                    CateringBilling::taskAmount($contract, $task),
                     $task->menu_1 ?? '-',
                     $task->menu_2 ?? '-',
                     $task->menu_3 ?? '-',

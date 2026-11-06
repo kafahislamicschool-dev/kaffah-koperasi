@@ -9,8 +9,11 @@ use App\Models\Student;
 use App\Models\TransportContract;
 use App\Models\TransportPayment;
 use App\Models\User;
+use App\Support\TransportBilling;
+use App\Services\TaskAdjustmentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -35,10 +38,8 @@ class TransportContractController extends Controller
         $grandTotalSisa = 0;
 
         foreach ($contracts as $contract) {
-            $tripAntar = $contract->tasks ? $contract->tasks->where('status_antar', 'selesai')->count() : 0;
-            $tripJemput = $contract->tasks ? $contract->tasks->where('status_jemput', 'selesai')->count() : 0;
-            $totalTrip = $tripAntar + $tripJemput;
-            $nilaiTagihan = $totalTrip * $contract->tarif_per_jalan;
+            // Satu pintu: hitungan trip & rupiah tidak boleh ditulis ulang di sini.
+            $nilaiTagihan = TransportBilling::amount($contract);
 
             $grandTotalTagihan += $nilaiTagihan;
             if ($contract->payment_status === 'lunas') {
@@ -183,25 +184,57 @@ class TransportContractController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        // Kalkulasi Total Tagihan/Gaji Driver berdasarkan rute yang benar-benar 'selesai'
-        $totalTripSelesai = 0;
-        foreach ($tasks as $task) {
-            if ($task->status_antar === 'selesai') {
-                $totalTripSelesai++;
-            }
-            if ($task->status_jemput === 'selesai') {
-                $totalTripSelesai++;
-            }
-        }
+        // Kalkulasi Total Tagihan/Gaji Driver berdasarkan leg yang benar-benar 'selesai'.
+        // Angka ini WAJIB berasal dari TransportBilling supaya identik dengan nominal
+        // yang nanti dihitung server di markAsPaid().
+        $contract->load('tasks', 'payments');
 
-        $totalTagihan = $totalTripSelesai * $contract->tarif_per_jalan;
+        $breakdown = TransportBilling::breakdown($contract);
+        $totalTripSelesai = $breakdown['total'];
+        $totalTagihan = TransportBilling::amount($contract);
 
-        return view('admin.transports.show', compact('contract', 'tasks', 'totalTagihan', 'totalTripSelesai'));
+        // Rincian pencairan berikutnya: dipakai tombol & modal konfirmasi supaya
+        // admin melihat angka yang sama persis dengan yang akan dieksekusi server.
+        $nextPayout = TransportBilling::nextPayout($contract);
+        $totalDibayar = TransportBilling::paidAmount($contract);
+        $sisaTagihan = TransportBilling::outstanding($contract);
+
+        // Badge "dikoreksi admin": satu query untuk seluruh halaman, bukan
+        // query per baris tabel (N+1 pada kontrak berisi ~20 task).
+        $adjustmentCounts = app(TaskAdjustmentService::class)
+            ->adjustmentCounts('transport', $tasks->pluck('id')->all());
+
+        return view('admin.transports.show', compact(
+            'contract',
+            'tasks',
+            'totalTagihan',
+            'totalTripSelesai',
+            'nextPayout',
+            'totalDibayar',
+            'sisaTagihan',
+            'adjustmentCounts'
+        ));
     }
 
     public function updateTask(Request $request, $taskId)
     {
         $task = DailyTransportTask::findOrFail($taskId);
+
+        // Hari libur akademik: jangan sampai aksi admin menghapus penandanya.
+        //
+        // Dulu `reset_status` / `mark_absent` menulis apa adanya, sehingga
+        // task pada tanggal libur berubah menjadi `pending` / `tidak_masuk`
+        // padahal kalender masih menyatakan libur. Akibatnya driver bisa
+        // mengklaimnya lagi. Untuk membatalkan libur, jalurnya adalah halaman
+        // Kalender Akademik — bukan tombol per-task di sini.
+        $calendar = app(\App\Services\AcademicCalendarService::class);
+
+        if (($request->has('mark_absent') || $request->has('reset_status'))
+            && $calendar->isHolidayDate($task->tanggal)) {
+            return back()->withErrors([
+                'error' => 'Tanggal ini tercatat libur akademik. Batalkan libur lewat halaman Kalender Akademik terlebih dahulu.',
+            ]);
+        }
 
         // Aksi: Admin menandai Siswa Tidak Masuk
         if ($request->has('mark_absent')) {
@@ -227,6 +260,41 @@ class TransportContractController extends Controller
             $task->save();
 
             return back()->with('success', 'Status jadwal berhasil di-reset.');
+        }
+
+        // Aksi: KOREKSI MANUAL ber-audit ---------------------------------
+        // Dipakai untuk memperbaiki jadwal lampau yang tidak bisa disentuh
+        // driver. Wajib alasan, ditolak bila sudah masuk pencairan, dan
+        // setiap perubahan tercatat di task_adjustments.
+        if ($request->has('adjust_leg')) {
+            $request->validate([
+                'adjust_leg' => ['required', 'in:status_antar,status_jemput'],
+                'adjust_to' => ['required', 'string'],
+                'adjust_reason' => ['required', 'string', 'min:5', 'max:500'],
+            ], [
+                'adjust_reason.required' => 'Alasan koreksi wajib diisi.',
+                'adjust_reason.min' => 'Alasan koreksi minimal 5 karakter agar bisa dipertanggungjawabkan.',
+            ]);
+
+            try {
+                $result = app(TaskAdjustmentService::class)->adjustTransportLeg(
+                    $task,
+                    $request->input('adjust_leg'),
+                    $request->input('adjust_to'),
+                    $request->input('adjust_reason'),
+                    Auth::id()
+                );
+            } catch (\RuntimeException $e) {
+                return back()->withErrors(['error' => $e->getMessage()]);
+            }
+
+            if (! $result['changed']) {
+                return back()->with('success', 'Status sudah sama, tidak ada yang perlu diubah.');
+            }
+
+            $label = $request->input('adjust_leg') === 'status_antar' ? 'Antar' : 'Jemput';
+
+            return back()->with('success', "Koreksi tersimpan: leg {$label} {$result['from']} → {$result['to']}. Tagihan kontrak diperbarui.");
         }
 
         return back();
@@ -268,18 +336,24 @@ class TransportContractController extends Controller
             return back()->withErrors(['error' => "Gagal: Pencairan untuk {$request->period_label} sudah pernah diproses sebelumnya."]);
         }
 
-        // 2. Nominal dihitung server-side dari trip SELESAI yang belum tercakup
-        //    dalam pencairan sebelumnya — tidak bisa dimanipulasi dari client.
-        $paidTaskIds = $contract->payments->pluck('task_ids')->flatten()->all();
-        $tripSelesai = $contract->tasks
-            ->filter(fn ($t) => !in_array($t->id, $paidTaskIds))
-            ->filter(fn ($t) => $t->status_antar === 'selesai' || $t->status_jemput === 'selesai');
+        // 2. Nominal dihitung server-side dari LEG yang selesai dan belum tercakup
+        //    pencairan sebelumnya — tidak bisa dimanipulasi dari client.
+        //
+        //    Sebelumnya di sini dipakai $tripSelesai->count(), yaitu JUMLAH TASK.
+        //    Untuk layanan antar_jemput satu task berisi 2 leg, sehingga server
+        //    mentransfer tepat setengah dari angka yang tampil di halaman, lalu
+        //    pengecekan lunas memakai angka setengah itu juga dan kontrak langsung
+        //    dinobatkan lunas padahal sisa kewajiban masih ada.
+        //    Hitungan sekarang lewat TransportBilling (leg, bukan task) supaya
+        //    halaman, export, dashboard driver, dan pencairan memakai angka yang sama.
+        $tripSelesai = TransportBilling::unpaidTasks($contract);
+        $breakdown = TransportBilling::unpaidBreakdown($contract);
 
-        if ($tripSelesai->isEmpty()) {
+        if ($tripSelesai->isEmpty() || $breakdown['total'] <= 0) {
             return back()->withErrors(['error' => 'Gagal: Tidak ada trip selesai yang belum dicairkan untuk termin ini.']);
         }
 
-        $calculatedAmount = $tripSelesai->count() * $contract->tarif_per_jalan;
+        $calculatedAmount = $breakdown['total'] * (float) $contract->tarif_per_jalan;
 
         if ($calculatedAmount <= 0) {
             return back()->withErrors(['error' => 'Gagal: Total pencairan untuk termin ini Rp 0.']);
@@ -297,14 +371,10 @@ class TransportContractController extends Controller
                 'payment_proof_path' => $path,
             ]);
 
-            // Cek apakah seluruh kontrak sudah lunas
-            $totalTagihan = $contract->tasks
-                ->filter(fn ($t) => $t->status_antar === 'selesai' || $t->status_jemput === 'selesai')
-                ->count() * $contract->tarif_per_jalan;
-            $totalDibayar = $contract->payments()->sum('amount');
-            if ($totalTagihan > 0 && ($totalTagihan - $totalDibayar) <= 0) {
-                $contract->update(['payment_status' => 'lunas']);
-            }
+            // Cek apakah seluruh kontrak sudah lunas — pakai definisi tagihan yang
+            // sama dengan halaman (leg selesai x tarif), bukan jumlah task.
+            $contract->load('tasks', 'payments');
+            $contract->syncPaymentStatus();
 
             DB::commit();
 
@@ -356,10 +426,12 @@ class TransportContractController extends Controller
 
         foreach ($contracts as $contract) {
             $row++;
-            $tripAntar = $contract->tasks ? $contract->tasks->where('status_antar', 'selesai')->count() : 0;
-            $tripJemput = $contract->tasks ? $contract->tasks->where('status_jemput', 'selesai')->count() : 0;
-            $totalTrip = $tripAntar + $tripJemput;
-            $tagihan = $totalTrip * $contract->tarif_per_jalan;
+            // Export memakai hitungan yang sama dengan halaman & server.
+            $breakdown = TransportBilling::breakdown($contract);
+            $tripAntar = $breakdown['antar'];
+            $tripJemput = $breakdown['jemput'];
+            $totalTrip = $breakdown['total'];
+            $tagihan = TransportBilling::amount($contract);
 
             $driverDetail = $contract->driver?->driver;
             $driverPhone = $driverDetail?->no_telepon ?? '-';
@@ -466,10 +538,12 @@ class TransportContractController extends Controller
             $totalAllTagihan = 0;
 
             foreach ($contracts as $contract) {
-                $tripAntar = $contract->tasks ? $contract->tasks->where('status_antar', 'selesai')->count() : 0;
-                $tripJemput = $contract->tasks ? $contract->tasks->where('status_jemput', 'selesai')->count() : 0;
-                $totalTrip = $tripAntar + $tripJemput;
-                $tagihan = $totalTrip * $contract->tarif_per_jalan;
+                // Export memakai hitungan yang sama dengan halaman & server.
+                $breakdown = TransportBilling::breakdown($contract);
+                $tripAntar = $breakdown['antar'];
+                $tripJemput = $breakdown['jemput'];
+                $totalTrip = $breakdown['total'];
+                $tagihan = TransportBilling::amount($contract);
 
                 $driverDetail = $contract->driver?->driver;
                 $driverPhone = $driverDetail?->no_telepon ?? '-';
