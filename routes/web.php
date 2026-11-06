@@ -7,6 +7,11 @@ use App\Http\Controllers\Admin\CateringContractController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\TransportContractController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\SellPriceController;
+use App\Http\Controllers\Admin\StudentProgramController;
+use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\AbsenceController;
+use App\Http\Controllers\Admin\RevenueController;
 use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\Driver\TransportDashboardController;
 use App\Http\Controllers\ProfileController;
@@ -116,6 +121,63 @@ Route::middleware(['auth'])->group(function () {
         // (mis. baris lama tanpa file nyata akibat upload gagal senyap).
         Route::post('transports/payments/{paymentId}/proof', [TransportContractController::class, 'attachProof'])
             ->name('admin.transports.attach-proof');
+
+        // ==========================================
+        // KEUANGAN SEKOLAH (uang masuk dari orang tua)
+        // Modul terpisah dari katering & armada: hanya membaca kontrak
+        // sebagai sumber biaya, tidak pernah mengubahnya.
+        // ==========================================
+        Route::get('finance/prices', [SellPriceController::class, 'index'])
+            ->name('admin.finance.prices');
+        Route::post('finance/prices', [SellPriceController::class, 'store'])
+            ->name('admin.finance.prices.store');
+        Route::delete('finance/prices/{id}', [SellPriceController::class, 'destroy'])
+            ->name('admin.finance.prices.destroy');
+
+        // Pendaftaran siswa ke program (katering tidak menyimpan student_id,
+        // jadi pendaftaran manual inilah yang membuat tagihan per siswa mungkin)
+        Route::get('finance/programs', [StudentProgramController::class, 'index'])
+            ->name('admin.finance.programs');
+        Route::post('finance/programs', [StudentProgramController::class, 'store'])
+            ->name('admin.finance.programs.store');
+        Route::post('finance/programs/import-armada', [StudentProgramController::class, 'importArmada'])
+            ->name('admin.finance.programs.import-armada');
+        Route::post('finance/programs/{id}/stop', [StudentProgramController::class, 'stop'])
+            ->name('admin.finance.programs.stop');
+
+        // Tagihan bulanan ke orang tua (invoice + pembayaran + refund)
+        Route::get('finance/invoices', [InvoiceController::class, 'index'])
+            ->name('admin.finance.invoices');
+        Route::post('finance/invoices/generate', [InvoiceController::class, 'generate'])
+            ->name('admin.finance.invoices.generate');
+        Route::get('finance/invoices/{id}', [InvoiceController::class, 'show'])
+            ->name('admin.finance.invoices.show');
+        Route::post('finance/invoices/{id}/pay', [InvoiceController::class, 'storePayment'])
+            ->name('admin.finance.invoices.pay');
+        Route::get('finance/refund-preview', [InvoiceController::class, 'hitungRefund'])
+            ->name('admin.finance.refund-preview');
+
+        // Absensi siswa + refund (hitung -> transfer manual -> selesai)
+        Route::get('finance/absences', [AbsenceController::class, 'index'])
+            ->name('admin.finance.absences');
+        Route::post('finance/absences', [AbsenceController::class, 'store'])
+            ->name('admin.finance.absences.store');
+        Route::delete('finance/absences/{id}', [AbsenceController::class, 'destroy'])
+            ->name('admin.finance.absences.destroy');
+        Route::post('finance/absences/sync-armada', [AbsenceController::class, 'syncArmada'])
+            ->name('admin.finance.absences.sync');
+        Route::post('finance/absences/refund', [AbsenceController::class, 'storeRefund'])
+            ->name('admin.finance.absences.refund');
+        Route::post('finance/refunds/{id}/transfer', [AbsenceController::class, 'transfer'])
+            ->name('admin.finance.refunds.transfer');
+        Route::post('finance/refunds/{id}/selesai', [AbsenceController::class, 'selesai'])
+            ->name('admin.finance.refunds.selesai');
+        Route::get('finance/refunds/{id}/proof', [AbsenceController::class, 'proof'])
+            ->name('admin.finance.refunds.proof');
+
+        // Dashboard pendapatan: masuk, piutang, aging, laba-rugi, suspend
+        Route::get('finance/revenue', [RevenueController::class, 'index'])
+            ->name('admin.finance.revenue');
     });
 
     // ==========================================

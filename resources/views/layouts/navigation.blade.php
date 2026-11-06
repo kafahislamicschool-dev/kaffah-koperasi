@@ -55,6 +55,11 @@
                 <a href="{{ route('admin.calendar.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Kalender Akademik</a>
                 <a href="{{ route('admin.contracts.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Manajemen Katering</a>
                 <a href="{{ route('admin.transports.index') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Armada Jemputan</a>
+                <a href="{{ route('admin.finance.prices') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Pengaturan Harga</a>
+                <a href="{{ route('admin.finance.programs') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Pendaftaran Program</a>
+                <a href="{{ route('admin.finance.invoices') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Tagihan Orang Tua</a>
+                <a href="{{ route('admin.finance.absences') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Absensi &amp; Refund</a>
+                <a href="{{ route('admin.finance.revenue') }}" class="block py-2 font-semibold text-white hover:text-blue-200 transition-colors">Dashboard Pendapatan</a>
             @endif
 
             <!-- Menu Vendor -->
@@ -138,6 +143,31 @@
             <a href="{{ route('admin.transports.index') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.transports.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path></svg>
                 Armada Jemputan
+            </a>
+
+            <a href="{{ route('admin.finance.prices') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.finance.*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                Pengaturan Harga
+            </a>
+
+            <a href="{{ route('admin.finance.programs') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.finance.programs*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                Pendaftaran Program
+            </a>
+
+            <a href="{{ route('admin.finance.invoices') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.finance.invoices*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                Tagihan Orang Tua
+            </a>
+
+            <a href="{{ route('admin.finance.absences') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.finance.absences*') || request()->routeIs('admin.finance.refunds*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+                Absensi &amp; Refund
+            </a>
+
+            <a href="{{ route('admin.finance.revenue') }}" class="flex items-center gap-3 px-4 py-3 mt-1 {{ request()->routeIs('admin.finance.revenue*') ? 'bg-white text-[#138ecb] shadow' : 'text-white hover:bg-blue-600' }} rounded-lg font-medium transition-all">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                Dashboard Pendapatan
             </a>
             @endif
 

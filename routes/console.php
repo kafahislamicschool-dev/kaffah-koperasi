@@ -36,3 +36,25 @@ Schedule::command('koprasi:calendar-reconcile --days=7')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/calendar-reconcile-preview.log'));
+
+/**
+ * Penerbitan tagihan bulanan.
+ *
+ * Tanggal 25 dipilih supaya tagihan bulan depan sudah ada di tangan orang
+ * tua SEBELUM bulannya mulai — bukan setelah layanan berjalan. Kalau baru
+ * diterbitkan tanggal 1, sekolah menagih jasa yang belum diberikan dan
+ * orang tua berhak mempertanyakannya.
+ *
+ * Dijalankan dengan --apply karena inilah satu-satunya jalur otomatis.
+ * Aman diulang: InvoiceGenerator melewati siswa yang sudah punya tagihan
+ * pada periode yang sama, jadi tidak ada tagihan ganda.
+ *
+ * Tanpa pengawasan manusia, jadi kegagalannya harus meninggalkan jejak:
+ * output ditulis ke log dan exception dicatat oleh command itu sendiri.
+ */
+Schedule::command('koprasi:invoice-generate --bulan-depan --apply')
+    ->monthlyOn(25, '03:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/invoice-generate.log'));
