@@ -162,11 +162,11 @@
                     <table class="min-w-full divide-y divide-gray-200 bg-white">
                         <thead class="bg-gray-50/50">
                             <tr>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Judul Kontrak & Vendor</th>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Periode</th>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Porsi & Harga</th>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Total & Status</th>
-                                <th class="py-4 px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Judul Kontrak & Vendor</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Periode</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Porsi & Harga</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Total & Status</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -194,7 +194,7 @@
                                 @endphp
                                 <tr x-show="matches('{{ $safeJudul }}', '{{ $safeVendor }}', '{{ $status }}')"
                                     class="hover:bg-blue-50/30 transition-colors">
-                                    <td class="py-4 px-6">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6">
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-gray-900">{{ $contract->judul_kontrak }}</span>
                                             <span class="text-xs font-medium text-[#138ecb] mt-0.5 flex items-center gap-1">
@@ -206,18 +206,18 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 text-sm font-medium text-gray-800 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-sm font-medium text-gray-800 whitespace-nowrap">
                                         {{ \Carbon\Carbon::parse($contract->start_date)->translatedFormat('d M y') }} 
                                         <span class="text-gray-400 mx-1">-</span> 
                                         {{ \Carbon\Carbon::parse($contract->end_date)->translatedFormat('d M y') }}
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-gray-900">{{ $contract->porsi_dasar }} Porsi / hari</span>
                                             <span class="text-xs text-gray-500">Rp {{ number_format($contract->harga_per_porsi, 0, ',', '.') }}</span>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         <div class="flex flex-col gap-1.5">
                                             @if($status === 'lunas')
                                                 <span class="text-sm font-bold text-gray-400 line-through">Rp {{ number_format($totalTagihan, 0, ',', '.') }}</span>
@@ -233,7 +233,7 @@
                                             {!! $statusBadge !!}
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap text-sm font-medium">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap text-sm font-medium">
                                         <div class="flex items-center justify-end gap-2">
                                             <a href="{{ route('admin.contracts.export.xlsx', $contract->id) }}" title="Export Excel (.xlsx)" class="p-2 text-emerald-600 hover:text-white hover:bg-emerald-600 bg-emerald-50 rounded-lg transition-all shadow-sm">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
@@ -279,8 +279,8 @@
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
             
-            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden cursor-default">
-                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
                     <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                         <svg class="w-5 h-5 text-[#138ecb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                         Buat Kontrak Kerjasama Katering
@@ -290,9 +290,9 @@
                     </button>
                 </div>
                 
-                <form action="{{ route('admin.contracts.store') }}" method="POST">
+                <form action="{{ route('admin.contracts.store') }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                     @csrf
-                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 overflow-y-auto flex-1">
                         
                         <div class="md:col-span-2">
                             <label class="block text-sm font-semibold text-gray-700 mb-1">Judul Kontrak</label>
@@ -334,8 +334,8 @@
 
                     </div>
                     
-                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-                        <button type="button" @click="isModalCreateOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors text-sm">Batal</button>
+                    <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 flex-shrink-0">
+                        <button type="button" @click="isModalCreateOpen = false" class="w-full sm:w-auto px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors text-sm">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-[#138ecb] hover:bg-[#107dac] text-white rounded-lg font-semibold shadow-sm hover:shadow text-sm">Simpan & Generate Jadwal</button>
                     </div>
                 </form>

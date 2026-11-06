@@ -7,6 +7,7 @@ use App\Models\AcademicCalendar;
 use App\Models\DailyTransportTask;
 use App\Models\Student;
 use App\Models\TransportContract;
+use App\Models\TransportPayment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -47,23 +48,37 @@ class TransportContractController extends Controller
             }
         }
 
-        try {
-            // Query siswa dari DB lokal — kolom: nis, nama_lengkap, kelas
-            $students = Student::orderBy('kelas', 'asc')
-                ->orderBy('nama_lengkap', 'asc')
-                ->get();
-        } catch (\Exception $e) {
-            // Fallback: Data Dummy jika tabel students lokal kosong/error
-            $students = collect([
-                (object) ['id' => 1, 'nis' => '1001', 'nama_lengkap' => 'Siswa Dummy 1 (Testing)', 'kelas' => '1A'],
-                (object) ['id' => 2, 'nis' => '1002', 'nama_lengkap' => 'Siswa Dummy 2 (Testing)', 'kelas' => '1B'],
-            ]);
-        }
+        // Daftar siswa dibaca dari DB kantin (read-only).
+        // Tidak ada fallback data dummy: jika koneksi gagal, lebih baik
+        // halaman error daripada admin membuat kontrak ke siswa palsu.
+        $students = Student::query()
+            ->select('s.id', 's.nis', 's.name', 's.status', 's.class_id', 'c.name as class_name')
+            ->from('students as s')
+            ->leftJoin('classes as c', 's.class_id', '=', 'c.id')
+            ->where('s.status', 'active')
+            ->orderBy('c.name', 'asc')
+            ->orderBy('s.name', 'asc')
+            ->get();
+
+        // Daftar kelas untuk dropdown bertingkat (Kelas -> Nama).
+        // Tanpa ini, satu select berisi seluruh siswa sekolah (bisa 2000+ baris)
+        // dan praktis tidak bisa dipakai.
+        $classes = $students
+            ->filter(fn ($s) => ! empty($s->class_id))
+            ->groupBy('class_id')
+            ->map(fn ($group) => (object) [
+                'id' => $group->first()->class_id,
+                'name' => $group->first()->class_name ?? 'Tanpa Kelas',
+                'total' => $group->count(),
+            ])
+            ->sortBy('name')
+            ->values();
 
         return view('admin.transports.index', compact(
             'contracts',
             'drivers',
             'students',
+            'classes',
             'grandTotalTagihan',
             'grandTotalDibayar',
             'grandTotalSisa'
@@ -79,8 +94,13 @@ class TransportContractController extends Controller
             'tarif_per_jalan' => ['required', 'numeric', 'min:0'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'maps_link' => ['nullable', 'string', 'max:500'],
+            // Kolom DB transport_contracts.maps_link = varchar(255).
+            // Batas validasi HARUS sama dengan batas kolom, kalau tidak MySQL
+            // memotong insert (1406) dan seluruh transaksi ikut rollback.
+            'maps_link' => ['nullable', 'string', 'max:255'],
             'no_wa_ortu' => ['nullable', 'string', 'max:20'],
+        ], [
+            'maps_link.max' => 'Link Google Maps kepanjangan (maksimal 255 karakter). Pakai link pendek dari tombol Share di Google Maps, atau kosongkan saja.',
         ]);
 
         DB::beginTransaction();
@@ -142,7 +162,16 @@ class TransportContractController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->withErrors(['error' => 'Gagal generate jadwal transport: '.$e->getMessage()]);
+            // Tanpa ini kegagalan simpan tidak meninggalkan jejak apa pun:
+            // storage/logs kosong, admin hanya melihat daftar yang tetap kosong.
+            \Log::error('Gagal membuat kontrak transport', [
+                'driver_id' => $request->driver_id,
+                'student_id' => $request->student_id,
+                'maps_link_length' => strlen((string) $request->maps_link),
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors(['error' => 'Gagal menyimpan kontrak transport: '.$e->getMessage()]);
         }
     }
 
@@ -216,23 +245,75 @@ class TransportContractController extends Controller
         }
     }
 
-    public function markAsPaid($id)
+    public function markAsPaid(Request $request, $id)
     {
-        $contract = TransportContract::with('driver')->findOrFail($id);
+        // Pola sama dengan pencairan katering (CateringContractController::markAsPaid):
+        // bukti transfer wajib, nominal dihitung server-side, riwayat per termin
+        // tersimpan di transport_payments. Sebelumnya method ini hanya
+        // "tandai lunas" tanpa bukti, nominal, atau jejak — berisiko saat sengketa.
+        $request->validate([
+            'payment_proof' => ['required', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
+            'period_label' => ['required', 'string', 'max:100'],
+        ]);
 
-        // Guard: hanya proses jika memang belum lunas
-        if ($contract->payment_status === 'lunas') {
-            return back()->with('info', 'Kontrak ini sudah berstatus Lunas.');
-        }
+        $contract = TransportContract::with(['driver', 'tasks', 'payments'])->findOrFail($id);
 
-        // Guard: pastikan driver sudah melengkapi info rekening bank
+        // 0. Guard: rekening driver wajib terisi sebelum pencairan
         if (empty($contract->driver->bank_name) || empty($contract->driver->bank_account)) {
-            return back()->withErrors(['error' => 'Tidak dapat menandai lunas. Driver belum melengkapi data rekening bank di profilnya.']);
+            return back()->withErrors(['error' => 'Tidak dapat memproses pencairan. Driver belum melengkapi data rekening bank di profilnya.']);
         }
 
-        $contract->update(['payment_status' => 'lunas']);
+        // 1. Cegah duplikasi pencairan untuk termin yang sama
+        if ($contract->payments()->where('period_label', $request->period_label)->exists()) {
+            return back()->withErrors(['error' => "Gagal: Pencairan untuk {$request->period_label} sudah pernah diproses sebelumnya."]);
+        }
 
-        return back()->with('success', 'Mantap! Gaji driver untuk kontrak ini berhasil ditandai Lunas.');
+        // 2. Nominal dihitung server-side dari trip SELESAI yang belum tercakup
+        //    dalam pencairan sebelumnya — tidak bisa dimanipulasi dari client.
+        $paidTaskIds = $contract->payments->pluck('task_ids')->flatten()->all();
+        $tripSelesai = $contract->tasks
+            ->filter(fn ($t) => !in_array($t->id, $paidTaskIds))
+            ->filter(fn ($t) => $t->status_antar === 'selesai' || $t->status_jemput === 'selesai');
+
+        if ($tripSelesai->isEmpty()) {
+            return back()->withErrors(['error' => 'Gagal: Tidak ada trip selesai yang belum dicairkan untuk termin ini.']);
+        }
+
+        $calculatedAmount = $tripSelesai->count() * $contract->tarif_per_jalan;
+
+        if ($calculatedAmount <= 0) {
+            return back()->withErrors(['error' => 'Gagal: Total pencairan untuk termin ini Rp 0.']);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            $path = $request->file('payment_proof')->store('payments', 'public');
+
+            $contract->payments()->create([
+                'period_label' => $request->period_label,
+                'task_ids' => $tripSelesai->pluck('id')->values()->all(),
+                'amount' => $calculatedAmount,
+                'payment_proof_path' => $path,
+            ]);
+
+            // Cek apakah seluruh kontrak sudah lunas
+            $totalTagihan = $contract->tasks
+                ->filter(fn ($t) => $t->status_antar === 'selesai' || $t->status_jemput === 'selesai')
+                ->count() * $contract->tarif_per_jalan;
+            $totalDibayar = $contract->payments()->sum('amount');
+            if ($totalTagihan > 0 && ($totalTagihan - $totalDibayar) <= 0) {
+                $contract->update(['payment_status' => 'lunas']);
+            }
+
+            DB::commit();
+
+            return back()->with('success', 'Pencairan untuk '.$request->period_label.' sebesar Rp '.number_format($calculatedAmount, 0, ',', '.').' berhasil dikonfirmasi.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return back()->withErrors(['error' => 'Gagal menyimpan pencairan: '.$e->getMessage()]);
+        }
     }
 
     /**

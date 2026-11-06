@@ -203,27 +203,27 @@
                         @if(isset($allContracts) && $allContracts->count() > 0)
                             @foreach($allContracts as $contract)
                                 <tr class="hover:bg-gray-50/50 transition-colors">
-                                    <td class="py-4 px-6 font-bold text-gray-900">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 font-bold text-gray-900">
                                         {{ $contract->student->nama_lengkap ?? '(Siswa)' }}
                                         <span class="block text-[10px] text-gray-400 font-normal">Kelas: {{ $contract->student->kelas ?? '-' }}</span>
                                     </td>
-                                    <td class="py-4 px-6">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $contract->tipe_layanan === 'antar_jemput' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700' }}">
                                             {{ str_replace('_', ' ', $contract->tipe_layanan) }}
                                         </span>
                                     </td>
-                                    <td class="py-4 px-6 text-gray-600 font-medium whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-gray-600 font-medium whitespace-nowrap">
                                         {{ \Carbon\Carbon::parse($contract->start_date)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($contract->end_date)->format('d/m/Y') }}
                                     </td>
-                                    <td class="py-4 px-6 font-bold text-emerald-600 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 font-bold text-emerald-600 whitespace-nowrap">
                                         Rp {{ number_format($contract->tarif_per_jalan, 0, ',', '.') }}/jalan
                                     </td>
-                                    <td class="py-4 px-6 text-center whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-center whitespace-nowrap">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold uppercase {{ $contract->payment_status === 'lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                                             {{ $contract->payment_status === 'lunas' ? 'Lunas Dicairkan' : 'Berjalan (Belum Cair)' }}
                                         </span>
                                     </td>
-                                    <td class="py-4 px-6 text-right whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-right whitespace-nowrap">
                                         <div class="flex items-center justify-end gap-1.5">
                                             @if($contract->maps_link)
                                                 <a href="{{ $contract->maps_link }}" target="_blank" class="px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md font-bold transition-colors">Maps</a>

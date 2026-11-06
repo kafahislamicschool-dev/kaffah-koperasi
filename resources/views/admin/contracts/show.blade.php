@@ -344,17 +344,17 @@
              x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
-            <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-md mx-auto rounded-xl shadow-2xl overflow-hidden cursor-default">
-                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-md mx-auto rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
                     <h3 class="text-lg font-bold text-gray-800">Sesuaikan Porsi Harian</h3>
                     <button @click="isModalEditOpen = false" class="text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg p-1.5 transition-colors">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
-                <form :action="`/admin/tasks/${taskData?.id}`" method="POST">
+                <form :action="`/admin/tasks/${taskData?.id}`" method="POST" class="flex-1 min-h-0 flex flex-col">
                     @csrf
                     @method('PUT')
-                    <div class="p-6">
+                    <div class="p-4 sm:p-6 overflow-y-auto flex-1">
                         <div class="mb-5 text-sm text-gray-600 bg-blue-50/50 p-3.5 rounded-lg border border-blue-100">
                             Ubah porsi untuk tanggal: <strong x-text="taskData?.tanggal" class="text-blue-600 block sm:inline mt-1 sm:mt-0"></strong>
                         </div>
@@ -363,8 +363,8 @@
                             <input type="number" name="porsi_final" :value="taskData?.porsi" required min="0" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500/20 text-lg font-semibold px-4 py-2.5">
                         </div>
                     </div>
-                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-                        <button type="button" @click="isModalEditOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-50 transition-colors">Batal</button>
+                    <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 flex-shrink-0">
+                        <button type="button" @click="isModalEditOpen = false" class="w-full sm:w-auto px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-50 transition-colors">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors">Simpan Perubahan</button>
                     </div>
                 </form>

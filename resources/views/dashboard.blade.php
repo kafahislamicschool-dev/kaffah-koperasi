@@ -122,7 +122,7 @@
                                                 {{ $c->is_active ? 'Aktif' : 'Selesai' }}
                                             </span>
                                         </div>
-                                        <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-gray-200 text-xs">
+                                        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mt-3 pt-3 border-t border-gray-200 text-xs">
                                             <div>
                                                 <span class="text-gray-400 block text-[10px]">Porsi / Hari</span>
                                                 <strong class="text-gray-800">{{ $c->porsi_dasar }} Porsi</strong>
@@ -457,7 +457,7 @@
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-3 my-4">
+                        <div class="grid grid-cols-3 gap-1.5 sm:gap-3 my-4">
                             <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100 text-center">
                                 <span class="block text-xl font-bold text-emerald-700">{{ $todayCateringReady }}</span>
                                 <span class="text-[10px] font-semibold text-emerald-600 uppercase">Siap Dikirim</span>
@@ -512,7 +512,7 @@
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3 my-4">
+                        <div class="grid grid-cols-2 gap-1.5 sm:gap-3 my-4">
                             <!-- Antar Pagi -->
                             <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-100">
                                 <span class="block text-xs font-bold text-blue-800 uppercase mb-1">Antar Pagi</span>

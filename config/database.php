@@ -84,6 +84,23 @@ return [
             ]) : [],
         ],
 
+        // Read-only ke DB kantin. Hanya untuk data siswa & kelas.
+        // User MySQL koprasi_app sengaja hanya diberi GRANT SELECT.
+        'kantin_db' => [
+            'driver' => 'mariadb',
+            'host' => env('KANTIN_DB_HOST', '127.0.0.1'),
+            'port' => env('KANTIN_DB_PORT', '3306'),
+            'database' => env('KANTIN_DB_DATABASE', 'kantin_production'),
+            'username' => env('KANTIN_DB_USERNAME'),
+            'password' => env('KANTIN_DB_PASSWORD'),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

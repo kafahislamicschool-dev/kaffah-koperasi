@@ -16,13 +16,18 @@ return new class extends Migration
             // Untuk menandai ini pembayaran minggu ke berapa (menggunakan label dari UI)
             $table->string('week_label'); 
             
-            // Nominal yang dibayarkan untuk minggu tersebut
-            $table->integer('amount'); 
+            // Nominal yang dibayarkan untuk minggu tersebut.
+            // decimal(14,2) sejak awal — sebelumnya integer lalu diubah lewat
+            // ->change(), yang boros dan butuh dukungan doctrine/dbal.
+            $table->decimal('amount', 14, 2);
             
             // Path gambar bukti transfer
             $table->string('payment_proof_path'); 
             
             $table->timestamps();
+
+            // Cegah duplikasi pencairan untuk minggu yang sama pada satu kontrak
+            $table->unique(['catering_contract_id', 'week_label'], 'unique_contract_week_payment');
         });
     }
 

@@ -44,18 +44,18 @@
                     <table class="min-w-full divide-y divide-gray-200 bg-white">
                         <thead class="bg-gray-50/50">
                             <tr>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">NIS</th>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Lengkap Siswa</th>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Kelas</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">NIS</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Lengkap Siswa</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Kelas</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             <!-- Contoh statis sementara sebelum connect ke DB Kantin -->
                             @forelse ($students ?? [] as $student)
                                 <tr class="hover:bg-blue-50/30 transition-colors">
-                                    <td class="py-4 px-6 text-sm font-bold text-gray-900">{{ $student->nis }}</td>
-                                    <td class="py-4 px-6 text-sm font-medium text-gray-800">{{ $student->name }}</td>
-                                    <td class="py-4 px-6">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-sm font-bold text-gray-900">{{ $student->nis }}</td>
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-sm font-medium text-gray-800">{{ $student->name }}</td>
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6">
                                         <span class="inline-flex items-center bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1 rounded-full border border-gray-200">
                                             {{ $student->class_name }}
                                         </span>

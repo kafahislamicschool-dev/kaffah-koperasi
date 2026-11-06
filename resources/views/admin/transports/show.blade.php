@@ -114,11 +114,21 @@
                     
                     @if($contract->payment_status === 'belum_lunas')
                         @if($hasBankInfo)
-                            <form action="{{ route('admin.transports.pay', $contract->id) }}" method="POST" class="m-0">
+                            <form action="{{ route('admin.transports.pay', $contract->id) }}" method="POST" enctype="multipart/form-data" class="m-0 flex items-end gap-2">
                                 @csrf
+                                <div>
+                                    <label class="block text-[10px] font-bold text-white/80 uppercase mb-1">Label Termin</label>
+                                    <input type="text" name="period_label" required maxlength="100" placeholder="cth: Minggu ke-2 (10-16 Nov)"
+                                           class="rounded-lg border-white/40 bg-white/95 text-gray-800 text-xs py-1.5 px-2 w-44 focus:border-white focus:ring focus:ring-white/30">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-white/80 uppercase mb-1">Bukti Transfer</label>
+                                    <input type="file" name="payment_proof" required accept="image/jpeg,image/png"
+                                           class="text-xs text-white file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white file:text-emerald-700 file:text-xs file:font-bold">
+                                </div>
                                 <button type="button" onclick="confirmPayment(this)" class="bg-white text-emerald-600 hover:bg-emerald-50 font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center gap-2 border border-white">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                    Tandai Lunas
+                                    Bayarkan
                                 </button>
                             </form>
                         @else
@@ -217,21 +227,21 @@
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50/50">
                         <tr>
-                            <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tanggal</th>
-                            <th class="py-4 px-6 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Status Antar (Pagi)</th>
-                            <th class="py-4 px-6 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Status Jemput (Siang)</th>
-                            <th class="py-4 px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Intervensi Admin</th>
+                            <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tanggal</th>
+                            <th class="py-3 px-3 sm:py-4 sm:px-6 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Status Antar (Pagi)</th>
+                            <th class="py-3 px-3 sm:py-4 sm:px-6 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Status Jemput (Siang)</th>
+                            <th class="py-3 px-3 sm:py-4 sm:px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Intervensi Admin</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach ($tasks as $task)
                             <tr class="hover:bg-gray-50 transition-colors">
-                                <td class="py-4 px-6 whitespace-nowrap">
+                                <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                     <span class="text-sm font-bold text-gray-900 block">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('l') }}</span>
                                     <span class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d F Y') }}</span>
                                 </td>
                                 
-                                <td class="py-4 px-6 text-center whitespace-nowrap">
+                                <td class="py-3 px-3 sm:py-4 sm:px-6 text-center whitespace-nowrap">
                                     @if($task->status_antar === 'abaikan')
                                         <span class="text-gray-300 text-xl font-bold">-</span>
                                     @elseif($task->status_antar === 'selesai')
@@ -243,7 +253,7 @@
                                     @endif
                                 </td>
                                 
-                                <td class="py-4 px-6 text-center whitespace-nowrap">
+                                <td class="py-3 px-3 sm:py-4 sm:px-6 text-center whitespace-nowrap">
                                     @if($task->status_jemput === 'abaikan')
                                         <span class="text-gray-300 text-xl font-bold">-</span>
                                     @elseif($task->status_jemput === 'selesai')
@@ -255,7 +265,7 @@
                                     @endif
                                 </td>
                                 
-                                <td class="py-4 px-6 text-right whitespace-nowrap">
+                                <td class="py-3 px-3 sm:py-4 sm:px-6 text-right whitespace-nowrap">
                                     @if($task->status_antar === 'tidak_masuk' || $task->status_jemput === 'tidak_masuk')
                                         <form action="{{ route('admin.transports.tasks.update', $task->id) }}" method="POST">
                                             @csrf @method('PUT')

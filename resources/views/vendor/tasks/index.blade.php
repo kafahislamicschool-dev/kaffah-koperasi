@@ -137,18 +137,18 @@
                                     <tbody class="divide-y divide-gray-100">
                                         @foreach ($tasksInWeek as $task)
                                             <tr class="hover:bg-blue-50/30 transition-colors">
-                                                <td class="py-4 px-6 whitespace-nowrap">
+                                                <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                                     <span class="text-sm font-bold text-gray-900 block">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('l') }}</span>
                                                     <span class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($task->tanggal)->translatedFormat('d M Y') }}</span>
                                                 </td>
                                                 
-                                                <td class="py-4 px-6 text-center whitespace-nowrap">
+                                                <td class="py-3 px-3 sm:py-4 sm:px-6 text-center whitespace-nowrap">
                                                     <span class="inline-block px-3 py-1 bg-blue-50 text-blue-600 font-bold rounded-lg border border-blue-100 text-sm">
                                                         {{ $task->porsi_final }}
                                                     </span>
                                                 </td>
                                                 
-                                                <td class="py-4 px-6">
+                                                <td class="py-3 px-3 sm:py-4 sm:px-6">
                                                     @if($task->menu_1)
                                                         <div class="text-xs text-gray-700 font-medium">
                                                             1. {{ $task->menu_1 }} <br>
@@ -163,7 +163,7 @@
                                                     @endif
                                                 </td>
 
-                                                <td class="py-4 px-6">
+                                                <td class="py-3 px-3 sm:py-4 sm:px-6">
                                                     <div class="flex flex-col items-start gap-1">
                                                         @if($task->status_menu === 'belum_input')
                                                             <span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-600 uppercase tracking-wider">Belum Input</span>
@@ -185,7 +185,7 @@
                                                     </div>
                                                 </td>
 
-                                                <td class="py-4 px-6 text-right whitespace-nowrap">
+                                                <td class="py-3 px-3 sm:py-4 sm:px-6 text-right whitespace-nowrap">
                                                     @if(!$payment && in_array($task->status_menu, ['belum_input', 'menunggu_review', 'revisi']) && \Carbon\Carbon::parse($task->tanggal)->format('Y-m-d') >= \Carbon\Carbon::now('Asia/Jakarta')->format('Y-m-d'))
                                                         <button @click="taskData = { 
                                                                     id: '{{ $task->id }}', 

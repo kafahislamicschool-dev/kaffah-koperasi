@@ -65,23 +65,23 @@
                     <table class="min-w-full divide-y divide-gray-200 bg-white">
                         <thead class="bg-gray-50/50">
                             <tr>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama & Email</th>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Peran (Role)</th>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status Akses</th>
-                                <th scope="col" class="py-4 px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama & Email</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Peran (Role)</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status Akses</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($users as $user)
                                 <!-- Alpine Component per Baris untuk Modal Edit -->
                                 <tr x-data="{ isModalEditOpen: false }" class="hover:bg-blue-50/30 transition-colors group">
-                                    <td class="py-4 px-6">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6">
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-gray-900">{{ $user->name }}</span>
                                             <span class="text-sm text-gray-500">{{ $user->email }}</span>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         @if($user->role === 'vendor')
                                             <span class="inline-flex items-center gap-1.5 bg-orange-50 text-orange-700 text-xs font-bold px-3 py-1 rounded-full border border-orange-200">
                                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
@@ -94,7 +94,7 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         @if($user->is_active)
                                             <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200">
                                                 <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
@@ -107,7 +107,7 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap text-right text-sm font-medium">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap text-right text-sm font-medium">
                                         <div class="flex items-center justify-end gap-2">
                                             
                                             <!-- Tombol Trigger Modal Edit -->
@@ -143,8 +143,8 @@
                                              x-transition:leave-end="opacity-0 scale-95"
                                              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
                                             
-                                            <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden cursor-default">
-                                                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+                                            <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                                                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                                                     <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                                                         <svg class="w-5 h-5 text-[#138ecb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                                         Edit Pengguna
@@ -154,10 +154,10 @@
                                                     </button>
                                                 </div>
                                                 
-                                                <form action="{{ route('users.update', $user->id) }}" method="POST">
+                                                <form action="{{ route('users.update', $user->id) }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                                                     @csrf
                                                     @method('PUT')
-                                                    <div class="p-6 space-y-5">
+                                                    <div class="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto flex-1">
                                                         <div>
                                                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
                                                             <input type="text" name="name" value="{{ $user->name }}" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-[#138ecb] focus:ring focus:ring-[#138ecb]/20 transition-all">
@@ -188,8 +188,8 @@
                                                         </div>
                                                     </div>
                                                     
-                                                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 rounded-b-xl">
-                                                        <button type="button" @click="isModalEditOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Batal</button>
+                                                    <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 rounded-b-xl flex-shrink-0">
+                                                        <button type="button" @click="isModalEditOpen = false" class="w-full sm:w-auto px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Batal</button>
                                                         <button type="submit" class="px-5 py-2.5 bg-[#138ecb] hover:bg-[#107dac] text-white rounded-lg font-semibold transition-all shadow-sm hover:shadow">Simpan Perubahan</button>
                                                     </div>
                                                 </form>
@@ -230,8 +230,8 @@
              x-transition:leave-end="opacity-0 scale-95"
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
             
-            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden cursor-default">
-                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                     <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                         <svg class="w-5 h-5 text-[#138ecb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
                         Tambah Pengguna Baru
@@ -241,9 +241,9 @@
                     </button>
                 </div>
                 
-                <form action="{{ route('users.store') }}" method="POST">
+                <form action="{{ route('users.store') }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                     @csrf
-                    <div class="p-6 space-y-5">
+                    <div class="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto flex-1">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
                             <input type="text" name="name" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-[#138ecb] focus:ring focus:ring-[#138ecb]/20 transition-all" placeholder="Masukkan nama lengkap">
@@ -265,8 +265,8 @@
                         </div>
                     </div>
                     
-                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 rounded-b-xl">
-                        <button type="button" @click="isModalCreateOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Batal</button>
+                    <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 rounded-b-xl flex-shrink-0">
+                        <button type="button" @click="isModalCreateOpen = false" class="w-full sm:w-auto px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-[#138ecb] hover:bg-[#107dac] text-white rounded-lg font-semibold transition-all shadow-sm hover:shadow">Simpan Data</button>
                     </div>
                 </form>

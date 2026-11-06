@@ -60,25 +60,25 @@
                     <table class="min-w-full divide-y divide-gray-200 bg-white">
                         <thead class="bg-gray-50/50">
                             <tr>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Paket</th>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Harga (Rp)</th>
-                                <th scope="col" class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
-                                <th scope="col" class="py-4 px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Paket</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Harga (Rp)</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
+                                <th scope="col" class="py-3 px-3 sm:py-4 sm:px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($packages as $package)
                                 <tr x-data="{ isModalEditOpen: false }" class="hover:bg-blue-50/30 transition-colors group">
-                                    <td class="py-4 px-6">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6">
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-gray-900">{{ $package->nama_paket }}</span>
                                             <span class="text-xs text-gray-500 truncate max-w-[200px]">{{ $package->deskripsi ?? 'Tidak ada deskripsi' }}</span>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 text-sm font-bold text-[#138ecb]">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-sm font-bold text-[#138ecb]">
                                         Rp {{ number_format($package->harga, 0, ',', '.') }}
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         @if($package->is_active)
                                             <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200">
                                                 <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Tersedia
@@ -89,7 +89,7 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap text-right text-sm font-medium">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap text-right text-sm font-medium">
                                         <div class="flex items-center justify-end gap-2">
                                             <button @click="isModalEditOpen = true" title="Edit Paket" class="p-2 text-gray-400 hover:text-[#138ecb] hover:bg-blue-50 rounded-lg transition-all">
                                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -113,8 +113,8 @@
                                              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
                                              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
                                             
-                                            <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden cursor-default">
-                                                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+                                            <div @click.away="isModalEditOpen = false" class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                                                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                                                     <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                                                         <svg class="w-5 h-5 text-[#138ecb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                                         Edit Paket Menu
@@ -124,10 +124,10 @@
                                                     </button>
                                                 </div>
                                                 
-                                                <form action="{{ route('vendor.packages.update', $package->id) }}" method="POST">
+                                                <form action="{{ route('vendor.packages.update', $package->id) }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                                                     @csrf
                                                     @method('PUT')
-                                                    <div class="p-6 space-y-4">
+                                                    <div class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
                                                         <div>
                                                             <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Paket</label>
                                                             <input type="text" name="nama_paket" value="{{ $package->nama_paket }}" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-[#138ecb] focus:ring focus:ring-[#138ecb]/20">
@@ -182,8 +182,8 @@
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
             
-            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden cursor-default">
-                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                     <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                         <svg class="w-5 h-5 text-[#138ecb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                         Tambah Paket Baru
@@ -193,9 +193,9 @@
                     </button>
                 </div>
                 
-                <form action="{{ route('vendor.packages.store') }}" method="POST">
+                <form action="{{ route('vendor.packages.store') }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                     @csrf
-                    <div class="p-6 space-y-4">
+                    <div class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Paket</label>
                             <input type="text" name="nama_paket" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-[#138ecb] focus:ring focus:ring-[#138ecb]/20" placeholder="Contoh: Paket Sehat Bulanan">

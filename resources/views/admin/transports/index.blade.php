@@ -9,6 +9,15 @@
             isModalCreateOpen: false, 
             search: '', 
             statusFilter: 'all',
+            selectedClass: '',
+            selectedStudent: '',
+            // Daftar siswa dikirim utuh sekali dari server (id, nis, name, class_id).
+            // Filter per kelas dilakukan di browser supaya ganti kelas tidak perlu request.
+            allStudents: @js($students->map(fn ($s) => ['id' => $s->id, 'nis' => $s->nis, 'name' => $s->nama_lengkap, 'class_id' => $s->class_id])->values()),
+            get studentOptions() {
+                if (!this.selectedClass) return [];
+                return this.allStudents.filter(s => String(s.class_id) === String(this.selectedClass));
+            },
             matches(student, driver, status) {
                 const q = this.search.toLowerCase().trim();
                 const textMatch = !q || student.includes(q) || driver.includes(q);
@@ -155,11 +164,11 @@
                     <table class="min-w-full divide-y divide-gray-200 bg-white">
                         <thead class="bg-gray-50/50">
                             <tr>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Siswa & Kontak</th>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Driver & Layanan</th>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Periode</th>
-                                <th class="py-4 px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tagihan & Status</th>
-                                <th class="py-4 px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Siswa & Kontak</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Driver & Layanan</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Periode</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tagihan & Status</th>
+                                <th class="py-3 px-3 sm:py-4 sm:px-6 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Opsi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -174,7 +183,7 @@
                                     $tarifHarian = $contract->tipe_layanan === 'antar_jemput' ? ($contract->tarif_per_jalan * 2) : $contract->tarif_per_jalan;
                                 @endphp
                                 <tr x-show="matches('{{ strtolower(addslashes($contract->student->nama_lengkap ?? '')) }}', '{{ strtolower(addslashes($contract->driver->name ?? '')) }}', '{{ $contract->payment_status }}')" class="hover:bg-emerald-50/30 transition-colors">
-                                    <td class="py-4 px-6">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6">
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-gray-900">{{ $contract->student->nama_lengkap ?? '(Siswa)' }}</span>
                                             <div class="flex items-center gap-2 mt-2">
@@ -193,7 +202,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         <div class="flex flex-col gap-1.5 items-start">
                                             <span class="text-sm font-bold text-gray-800 flex items-center gap-1.5">
                                                 <svg class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
@@ -209,12 +218,12 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 text-sm font-medium text-gray-800 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 text-sm font-medium text-gray-800 whitespace-nowrap">
                                         {{ \Carbon\Carbon::parse($contract->start_date)->translatedFormat('d M Y') }} 
                                         <span class="text-gray-400 mx-1">-</span> 
                                         {{ \Carbon\Carbon::parse($contract->end_date)->translatedFormat('d M Y') }}
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap">
                                         <div class="flex flex-col items-start gap-1">
                                             <span class="text-base font-bold text-emerald-600">Rp {{ number_format($akumulasiPendapatan, 0, ',', '.') }}</span>
                                             
@@ -229,7 +238,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-6 whitespace-nowrap text-sm font-medium">
+                                    <td class="py-3 px-3 sm:py-4 sm:px-6 whitespace-nowrap text-sm font-medium">
                                         <div class="flex items-center justify-end gap-1.5">
                                             <!-- Tombol Export Excel -->
                                             <a href="{{ route('admin.transports.export.xlsx', $contract->id) }}" title="Export Excel (.xlsx)" class="p-2 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition-all shadow-sm border border-emerald-100 hover:border-emerald-600">
@@ -280,7 +289,7 @@
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
             
             <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-3xl rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
-                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
                     <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                         <svg class="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                         Buat Kontrak Transport (Antar-Jemput)
@@ -290,9 +299,9 @@
                     </button>
                 </div>
                 
-                <form action="{{ route('admin.transports.store') }}" method="POST" class="flex-1 overflow-y-auto">
+                <form action="{{ route('admin.transports.store') }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                     @csrf
-                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 overflow-y-auto flex-1">
                         
                         <!-- Kolom Driver & Siswa -->
                         <div>
@@ -305,13 +314,23 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Pilih Siswa <span class="text-rose-500">*</span></label>
-                            <select name="student_id" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-500/20">
-                                <option value="">-- Cari Nama Siswa --</option>
-                                @foreach($students as $student)
-                                    <option value="{{ $student->id }}">{{ $student->nis }} - {{ $student->nama_lengkap }} (Kelas {{ $student->kelas ?? '-' }})</option>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Pilih Kelas <span class="text-rose-500">*</span></label>
+                            <select x-model="selectedClass" @change="selectedStudent = ''" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-500/20">
+                                <option value="">-- Pilih Kelas --</option>
+                                @foreach($classes as $class)
+                                    <option value="{{ $class->id }}">{{ $class->name }} ({{ $class->total }} siswa)</option>
                                 @endforeach
                             </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Pilih Siswa <span class="text-rose-500">*</span></label>
+                            <select name="student_id" x-model="selectedStudent" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-500/20" :class="!selectedClass && 'bg-gray-100 text-gray-400'">
+                                <option value="" x-text="selectedClass ? '-- Pilih Nama Siswa --' : '-- Pilih kelas dulu --'"></option>
+                                <template x-for="s in studentOptions" :key="s.id">
+                                    <option :value="s.id" x-text="s.nis + ' - ' + s.name"></option>
+                                </template>
+                            </select>
+                            <p class="text-[10px] text-gray-500 mt-1 font-medium" x-show="selectedClass" x-text="'Menampilkan ' + studentOptions.length + ' siswa di kelas ini'"></p>
                         </div>
 
                         <!-- Kolom Layanan & Harga -->
@@ -356,8 +375,8 @@
 
                     </div>
                     
-                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 flex-shrink-0">
-                        <button type="button" @click="isModalCreateOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Batal</button>
+                    <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 flex-shrink-0">
+                        <button type="button" @click="isModalCreateOpen = false" class="w-full sm:w-auto px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold shadow-sm hover:shadow">Simpan & Generate Jadwal</button>
                     </div>
                 </form>

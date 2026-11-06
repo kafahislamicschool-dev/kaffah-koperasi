@@ -73,7 +73,7 @@
                 </div>
 
                 <!-- Hari (Sen - Min) -->
-                <div class="grid grid-cols-7 gap-2 mb-4 text-center text-sm font-semibold text-gray-400">
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-4 text-center text-[10px] sm:text-sm font-semibold text-gray-400">
                     <template x-for="(day, index) in days">
                         <!-- Jika index == 6 (Min/Minggu), jadikan teks merah -->
                         <div x-text="day" :class="{'text-rose-500 font-bold': index === 6}"></div>
@@ -81,17 +81,17 @@
                 </div>
 
                 <!-- Tanggal Grid -->
-                <div class="grid grid-cols-7 gap-2 text-center">
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center">
                     <!-- Blank Days -->
                     <template x-for="blank in blankDays">
-                        <div class="w-10 h-10 mx-auto text-transparent">0</div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 mx-auto text-transparent">0</div>
                     </template>
                     
                     <!-- Real Days -->
                     <template x-for="date in daysInMonth">
                         <div class="flex justify-center">
                             <div @click="selectDate(date)"
-                                 class="relative flex flex-col items-center justify-center w-10 h-10 rounded-full cursor-pointer transition-all duration-200"
+                                 class="relative flex flex-col items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full cursor-pointer transition-all duration-200"
                                  :class="{
                                      'bg-[#138ecb] text-white shadow-md font-bold': selectedDate === getDateString(date),
                                      'text-[#138ecb] font-bold bg-blue-50': isToday(date) && selectedDate !== getDateString(date),
@@ -165,17 +165,17 @@
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
              class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4 text-left">
             
-            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden cursor-default">
-                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+            <div @click.away="isModalCreateOpen = false" class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden cursor-default max-h-[95vh] flex flex-col">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                     <h3 class="text-lg font-bold text-gray-800">Set Hari Libur Baru</h3>
                     <button @click="isModalCreateOpen = false" class="text-gray-400 hover:text-gray-600 bg-gray-50 rounded-lg p-1">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
                 
-                <form action="{{ route('admin.calendar.store') }}" method="POST">
+                <form action="{{ route('admin.calendar.store') }}" method="POST" class="flex-1 min-h-0 flex flex-col">
                     @csrf
-                    <div class="p-6 space-y-4">
+                    <div class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal Libur</label>
                             <input type="date" name="tanggal" x-model="selectedDate" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-[#138ecb] focus:ring focus:ring-[#138ecb]/20">
@@ -186,7 +186,7 @@
                         </div>
                     </div>
                     
-                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+                    <div class="px-4 py-3 sm:px-6 sm:py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 flex-shrink-0">
                         <button type="button" @click="isModalCreateOpen = false" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-[#138ecb] hover:bg-[#107dac] text-white rounded-lg font-semibold">Simpan Data</button>
                     </div>

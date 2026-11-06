@@ -36,4 +36,10 @@ class TransportContract extends Model
     {
         return $this->hasMany(DailyTransportTask::class, 'transport_contract_id');
     }
+
+    // Riwayat pencairan gaji per termin (bukti + nominal tercatat)
+    public function payments()
+    {
+        return $this->hasMany(TransportPayment::class, 'transport_contract_id');
+    }
 }

@@ -1,4 +1,4 @@
-<div x-data="{ open: false }" class="flex flex-col md:flex-none">
+<div x-data="{ open: false }" class="flex flex-col w-full md:w-auto md:flex-none">
     
     <!-- ========================================== -->
     <!-- MOBILE TOP BAR -->

@@ -19,23 +19,23 @@
     </head>
     <body class="font-sans antialiased text-gray-900 bg-gray-50">
         
-        <div class="flex min-h-screen">
+        <div class="flex flex-col md:flex-row min-h-screen">
             <!-- Sidebar Navigation -->
             @include('layouts.navigation')
 
             <!-- Main Content Area -->
-            <div class="flex-1 md:ml-64 flex flex-col min-h-screen overflow-hidden bg-gray-50">
+            <div class="flex-1 md:ml-64 flex flex-col min-h-screen min-w-0 overflow-hidden bg-gray-50">
                 
                 @isset($header)
                     <header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-0">
-                        <div class="px-6 py-4 flex items-center justify-between">
+                        <div class="px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2">
                             {{ $header }}
                         </div>
                     </header>
                 @endisset
 
-                <!-- Padding p-6 dipertahankan agar tidak menempel dinding layar, tapi mx-auto akan kita hapus di file index -->
-                <main class="flex-1 p-6 overflow-y-auto">
+                <!-- Padding menyesuaikan layar: lebih rapat di mobile agar tabel lebar tetap terbaca -->
+                <main class="flex-1 p-3 sm:p-4 lg:p-6 overflow-y-auto min-w-0">
                     {{ $slot }}
                 </main>
                 
