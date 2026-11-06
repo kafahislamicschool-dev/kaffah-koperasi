@@ -60,6 +60,104 @@
                 </div>
             @endif
 
+            {{-- Pendaftaran massal per kelas --}}
+            {{-- Ditaruh paling atas karena ini cara utama: sekolah punya ratusan
+                 sampai ribuan siswa, sementara form satu-siswa di bawah hanya
+                 dipakai untuk kasus khusus (anak pindahan, ikut di tengah bulan). --}}
+            <div class="bg-white rounded-xl shadow-sm border-2 border-emerald-200 p-5">
+                <div class="flex items-start gap-3 mb-4">
+                    <div class="w-9 h-9 shrink-0 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-800">Daftarkan per Kelas</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            Pilih kelas, seluruh siswanya langsung terdaftar. Tidak perlu satu per satu.
+                        </p>
+                    </div>
+                </div>
+
+                @if (count($kelas) === 0)
+                    <p class="text-sm text-gray-500 bg-gray-50 rounded-lg px-4 py-3">
+                        Belum ada kelas berisi siswa. Tambahkan siswa ke kelas terlebih dahulu.
+                    </p>
+                @else
+                    {{-- Ringkasan kelas: admin melihat dulu mana yang sudah penuh
+                         dan mana yang masih kosong, sebelum memilih. --}}
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mb-4">
+                        @foreach ($kelas as $k)
+                            <div class="border border-gray-200 rounded-lg px-3 py-2 bg-gray-50/50">
+                                <p class="text-xs font-bold text-gray-700 truncate">{{ $k['nama'] }}</p>
+                                <p class="text-[11px] text-gray-500">{{ $k['total'] }} siswa</p>
+                                <p class="text-[10px] text-gray-400 mt-0.5">
+                                    Katering {{ $k['katering'] }}/{{ $k['total'] }} ·
+                                    Armada {{ $k['armada'] }}/{{ $k['total'] }}
+                                </p>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.finance.programs.import-kelas') }}"
+                          class="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
+                        @csrf
+
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label>
+                            <select name="class_id" required
+                                    class="w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                                <option value="">— pilih kelas —</option>
+                                @foreach ($kelas as $k)
+                                    <option value="{{ $k['id'] }}" {{ old('class_id') == $k['id'] ? 'selected' : '' }}>
+                                        {{ $k['nama'] }} ({{ $k['total'] }} siswa)
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Program</label>
+                            <select name="program" required
+                                    class="w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                                <option value="katering" {{ old('program') === 'armada' ? '' : 'selected' }}>Katering</option>
+                                <option value="armada" {{ old('program') === 'armada' ? 'selected' : '' }}>Armada</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Kontrak Katering</label>
+                            <select name="catering_contract_id"
+                                    class="w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                                <option value="">—</option>
+                                @foreach ($cateringContracts as $c)
+                                    <option value="{{ $c->id }}" {{ old('catering_contract_id') == $c->id ? 'selected' : '' }}>
+                                        #{{ $c->id }} {{ $c->judul_kontrak }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Aktif Dari</label>
+                            <input type="date" name="aktif_dari" required
+                                   value="{{ old('aktif_dari', $periode.'-01') }}"
+                                   class="w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <button type="submit"
+                                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-3 min-h-[44px] rounded-lg transition-colors">
+                                Daftarkan Kelas
+                            </button>
+                        </div>
+                    </form>
+
+                    <p class="text-[11px] text-gray-400 mt-3">
+                        Siswa yang sudah terdaftar aktif di program yang sama akan dilewati, bukan digagalkan —
+                        jadi tombol ini aman ditekan berulang.
+                    </p>
+                @endif
+            </div>
+
             {{-- Form pendaftaran --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                 <h3 class="font-bold text-gray-800 mb-1">Daftarkan Siswa ke Program</h3>

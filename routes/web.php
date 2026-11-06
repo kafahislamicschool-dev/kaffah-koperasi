@@ -140,6 +140,9 @@ Route::middleware(['auth'])->group(function () {
             ->name('admin.finance.programs');
         Route::post('finance/programs', [StudentProgramController::class, 'store'])
             ->name('admin.finance.programs.store');
+        Route::post('finance/programs/import-kelas', [StudentProgramController::class, 'storeKelas'])
+            ->name('admin.finance.programs.import-kelas');
+
         Route::post('finance/programs/import-armada', [StudentProgramController::class, 'importArmada'])
             ->name('admin.finance.programs.import-armada');
         Route::post('finance/programs/{id}/stop', [StudentProgramController::class, 'stop'])

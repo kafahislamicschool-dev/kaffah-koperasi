@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CateringContract;
+use App\Models\ClassRoom;
 use App\Models\Student;
 use App\Models\StudentProgram;
 use App\Models\TransportContract;
@@ -48,9 +49,18 @@ class StudentProgramController extends Controller
         $transportContracts = TransportContract::where('is_active', true)->get();
         $siswa = Student::orderBy('name')->get();
 
+        // Ringkasan per kelas untuk pendaftaran massal.
+        //
+        // Kenapa per kelas, bukan per siswa: sekolah punya ratusan sampai
+        // ribuan siswa yang terbagi ~50 per kelas. Mendaftarkan satu per satu
+        // berarti ribuan kali isi form. Dengan memilih kelas, satu klik
+        // mendaftarkan seluruh isi kelas sekaligus dan hasilnya tetap rapi
+        // karena pembagiannya memang sudah ada di master kelas.
+        $kelas = $this->ringkasanKelas();
+
         return view('admin.finance.programs', compact(
             'programs', 'periode', 'belumTerdaftar', 'armadaSiap',
-            'cateringContracts', 'transportContracts', 'siswa'
+            'cateringContracts', 'transportContracts', 'siswa', 'kelas'
         ));
     }
 
@@ -85,6 +95,122 @@ class StudentProgramController extends Controller
 
         return redirect()->route('admin.finance.programs')
             ->with('success', 'Siswa berhasil didaftarkan ke program '.$validated['program'].'.');
+    }
+
+    /**
+     * Ringkasan jumlah siswa per kelas, dipakai form pendaftaran massal.
+     *
+     * Menghitung "belum terdaftar" per kelas supaya admin tahu kelas mana yang
+     * masih perlu didaftarkan, tanpa harus membuka daftar siswa satu per satu.
+     */
+    private function ringkasanKelas(): array
+    {
+        $jumlahSiswa = Student::whereNotNull('class_id')
+            ->selectRaw('class_id, count(*) as jml')
+            ->groupBy('class_id')
+            ->pluck('jml', 'class_id');
+
+        // Peta student_id -> class_id diambil sekali, lalu dihitung di PHP.
+        // Kalau tiap kelas menembak query sendiri, 30 kelas berarti 30 query
+        // hanya untuk satu blok ringkasan di halaman.
+        $kelasSiswa = Student::whereNotNull('class_id')->pluck('class_id', 'id');
+
+        $terdaftar = StudentProgram::where('status', 'aktif')
+            ->selectRaw('student_id, program')
+            ->get();
+
+        // [program][class_id] => jumlah
+        $hitung = ['katering' => [], 'armada' => []];
+        foreach ($terdaftar as $t) {
+            $cid = $kelasSiswa[$t->student_id] ?? null;
+            if ($cid === null) {
+                continue;
+            }
+            $hitung[$t->program][$cid] = ($hitung[$t->program][$cid] ?? 0) + 1;
+        }
+
+        $hasil = [];
+        foreach (ClassRoom::orderBy('name')->get() as $k) {
+            $total = (int) ($jumlahSiswa[$k->id] ?? 0);
+            if ($total === 0) {
+                continue;
+            }
+
+            $hasil[] = [
+                'id' => $k->id,
+                'nama' => $k->name,
+                'total' => $total,
+                'katering' => $hitung['katering'][$k->id] ?? 0,
+                'armada' => $hitung['armada'][$k->id] ?? 0,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Daftarkan seluruh siswa satu kelas ke satu program dalam sekali klik.
+     *
+     * Ini pengganti input satu-per-siswa. Sekolah membagi siswa ~50 per kelas,
+     * jadi admin cukup memilih kelas dan program; sisanya dikerjakan sistem.
+     * Siswa yang sudah aktif di program yang sama dilewati, bukan digagalkan,
+     * supaya pendaftaran bisa diulang dengan aman.
+     */
+    public function storeKelas(Request $request)
+    {
+        $validated = $request->validate([
+            'class_id' => ['required', 'integer'],
+            'program' => ['required', 'in:katering,armada'],
+            'catering_contract_id' => ['nullable', 'integer', 'required_if:program,katering'],
+            'transport_contract_id' => ['nullable', 'integer', 'required_if:program,armada'],
+            'aktif_dari' => ['required', 'date'],
+            'aktif_sampai' => ['nullable', 'date', 'after_or_equal:aktif_dari'],
+        ]);
+
+        $siswa = Student::where('class_id', $validated['class_id'])->orderBy('name')->get();
+
+        if ($siswa->isEmpty()) {
+            return back()->withErrors(['error' => 'Kelas ini belum punya siswa.']);
+        }
+
+        // Ambil sekali di luar loop. Kalau dicek per siswa, 1000 siswa berarti
+        // 1000 query SELECT hanya untuk mengetahui siapa yang sudah terdaftar.
+        $sudahAda = StudentProgram::where('program', $validated['program'])
+            ->where('status', 'aktif')
+            ->whereIn('student_id', $siswa->pluck('id'))
+            ->pluck('student_id')
+            ->flip();
+
+        $dibuat = 0;
+        $dilewati = 0;
+
+        foreach ($siswa as $s) {
+            if ($sudahAda->has($s->id)) {
+                $dilewati++;
+                continue;
+            }
+
+            StudentProgram::create([
+                'student_id' => $s->id,
+                'program' => $validated['program'],
+                'catering_contract_id' => $validated['program'] === 'katering'
+                    ? $validated['catering_contract_id'] : null,
+                'transport_contract_id' => $validated['program'] === 'armada'
+                    ? $validated['transport_contract_id'] : null,
+                'aktif_dari' => $validated['aktif_dari'],
+                'aktif_sampai' => $validated['aktif_sampai'] ?? null,
+                'status' => 'aktif',
+                'catatan' => 'Didaftarkan massal per kelas',
+            ]);
+            $dibuat++;
+        }
+
+        $pesan = $dibuat.' siswa didaftarkan ke program '.$validated['program'].'.';
+        if ($dilewati > 0) {
+            $pesan .= ' '.$dilewati.' siswa dilewati karena sudah terdaftar.';
+        }
+
+        return redirect()->route('admin.finance.programs')->with('success', $pesan);
     }
 
     /**
