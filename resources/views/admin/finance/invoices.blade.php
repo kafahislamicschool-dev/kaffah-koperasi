@@ -17,6 +17,12 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            <x-step-guide :steps="[
+            'Terbitkan tagihan bulan ini',
+            'Catat pembayaran yang masuk',
+            'Cetak untuk orang tua',
+            ]" />
+
             @if (session('success'))
                 <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm font-semibold">
                     {{ session('success') }}

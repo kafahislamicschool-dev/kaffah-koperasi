@@ -8,6 +8,12 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            <x-step-guide :steps="[
+            'Pilih bulan yang ingin dilihat',
+            'Cek uang masuk dan tunggakan',
+            'Unduh rekap bila perlu',
+            ]" />
+
             {{-- Kontrol periode --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <form method="GET" action="{{ route('admin.finance.revenue') }}" class="flex flex-wrap items-end gap-3">
@@ -31,8 +37,8 @@
                     $kartu = [
                         ['label' => 'Uang Masuk', 'nilai' => $ringkasan['masuk'], 'warna' => 'text-emerald-600'],
                         ['label' => 'Piutang', 'nilai' => $ringkasan['piutang'], 'warna' => 'text-amber-600'],
-                        ['label' => 'Margin Tagihan', 'nilai' => $ringkasan['margin'], 'warna' => 'text-blue-700'],
-                        ['label' => 'Refund', 'nilai' => $ringkasan['refund'], 'warna' => 'text-red-600'],
+                        ['label' => 'Keuntungan Tagihan', 'nilai' => $ringkasan['margin'], 'warna' => 'text-blue-700'],
+                        ['label' => 'Uang Kembali', 'nilai' => $ringkasan['refund'], 'warna' => 'text-red-600'],
                     ];
                 @endphp
                 @foreach ($kartu as $k)
@@ -48,7 +54,7 @@
             {{-- Per program --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="p-5 border-b border-gray-100">
-                    <h3 class="font-bold text-gray-800">Pendapatan per Program</h3>
+                    <h3 class="font-bold text-gray-800">Uang Masuk per Program</h3>
                     <p class="text-xs text-gray-500 mt-0.5">Diambil dari invoice yang sudah diterbitkan pada {{ $periode }}.</p>
                 </div>
                 @if ($perProgram->isEmpty())
@@ -64,8 +70,8 @@
                                     <th class="py-3 px-5 text-center text-[10px] font-bold text-gray-400 uppercase">Invoice</th>
                                     <th class="py-3 px-5 text-center text-[10px] font-bold text-gray-400 uppercase">Qty</th>
                                     <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase">Ditagihkan</th>
-                                    <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase">Biaya Vendor</th>
-                                    <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase">Margin</th>
+                                    <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase">Biaya ke Vendor</th>
+                                    <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase">Keuntungan</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 text-sm">
@@ -130,7 +136,7 @@
                         <span class="font-semibold text-emerald-600">Rp {{ number_format($labaRugi['masuk'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-gray-600">Biaya vendor (dalam tagihan)</span>
+                        <span class="text-gray-600">Biaya ke vendor (di dalam tagihan)</span>
                         <span class="font-semibold text-red-600">− Rp {{ number_format($labaRugi['biaya_tagihan'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between border-t border-gray-100 pt-2">
@@ -138,11 +144,11 @@
                         <span class="font-bold text-blue-700">Rp {{ number_format($labaRugi['margin_tagihan'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-gray-600">Refund (kembali ke ortu)</span>
+                        <span class="text-gray-600">Uang Kembali (kembali ke ortu)</span>
                         <span class="font-semibold text-red-600">− Rp {{ number_format($labaRugi['refund'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between border-t border-gray-100 pt-2">
-                        <span class="font-semibold text-gray-700">Margin bersih periode ini</span>
+                        <span class="font-semibold text-gray-700">Keuntungan bersih bulan ini</span>
                         <span class="font-extrabold text-emerald-600">Rp {{ number_format($labaRugi['margin_bersih'], 0, ',', '.') }}</span>
                     </div>
                 </div>
@@ -151,7 +157,7 @@
             {{-- Arus kas: rentang waktunya beda dari laba rugi periode, jadi dipisah --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="p-5 border-b border-gray-100">
-                    <h3 class="font-bold text-gray-800">Arus Kas (Sepanjang Waktu)</h3>
+                    <h3 class="font-bold text-gray-800">Uang Masuk &amp; Keluar (Total)</h3>
                     <p class="text-xs text-gray-500 mt-0.5">
                         Semua uang masuk dikurangi semua yang sudah keluar — tidak dibatasi periode,
                         supaya bisa dibandingkan setara. Saldo ini gambaran kas terkini.
@@ -171,7 +177,7 @@
                         <span class="font-semibold text-red-600">− Rp {{ number_format($kas['refund_total'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between bg-gray-50 rounded-lg px-3 py-2 -mx-1 mt-2">
-                        <span class="font-bold text-gray-700">Saldo kas</span>
+                        <span class="font-bold text-gray-700">Sisa Uang di Kas</span>
                         <span class="font-extrabold {{ $kas['saldo'] >= 0 ? 'text-emerald-600' : 'text-red-600' }}">
                             Rp {{ number_format($kas['saldo'], 0, ',', '.') }}
                         </span>
@@ -185,7 +191,7 @@
 
             {{-- Aging piutang --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-                <h3 class="font-bold text-gray-800 mb-1">Aging Piutang</h3>
+                <h3 class="font-bold text-gray-800 mb-1">Tunggakan per Umur</h3>
                 <p class="text-xs text-gray-500 mb-4">Umur tunggakan dihitung sejak jatuh tempo, seluruh periode.</p>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     @php
@@ -247,7 +253,7 @@
             {{-- Kandidat suspend --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="p-5 border-b border-gray-100">
-                    <h3 class="font-bold text-gray-800">Kandidat Suspend</h3>
+                    <h3 class="font-bold text-gray-800">Siswa Menunggak</h3>
                     <p class="text-xs text-gray-500 mt-0.5">
                         Nunggak lebih dari 30 hari. Suspend mengisi <span class="font-semibold">aktif_sampai</span>,
                         tidak menghapus kontrak — riwayat tetap utuh.
