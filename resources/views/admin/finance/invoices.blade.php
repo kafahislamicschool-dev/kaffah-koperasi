@@ -5,7 +5,7 @@
                 Tagihan Orang Tua
             </h2>
             <a href="{{ route('admin.finance.invoices.export', ['periode' => $periode]) }}"
-               class="inline-flex items-center gap-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold px-3 py-2 rounded-lg transition-colors shadow-sm">
+               class="inline-flex items-center gap-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold px-3 py-2.5 min-h-[44px] rounded-lg transition-colors shadow-sm">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
@@ -67,7 +67,7 @@
                             <input type="month" name="periode" value="{{ $periode }}"
                                    class="rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500/20">
                         </div>
-                        <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2 rounded-lg transition-colors">
+                        <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2.5 min-h-[44px] rounded-lg transition-colors">
                             Lihat
                         </button>
                     </form>
@@ -77,7 +77,7 @@
                               onsubmit="return confirm('Terbitkan tagihan untuk periode {{ $periode }}? Siswa yang sudah punya tagihan akan dilewati.')">
                             @csrf
                             <input type="hidden" name="periode" value="{{ $periode }}">
-                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 min-h-[44px] rounded-lg transition-colors whitespace-nowrap">
                                 Terbitkan Tagihan {{ $periode }}
                             </button>
                         </form>

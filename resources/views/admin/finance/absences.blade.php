@@ -36,14 +36,14 @@
                         <input type="month" name="periode" value="{{ $periode }}"
                                class="rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500/20">
                     </div>
-                    <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2 rounded-lg transition-colors">
+                    <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2.5 min-h-[44px] rounded-lg transition-colors">
                         Lihat
                     </button>
                     <div class="ml-auto">
                         <form method="POST" action="{{ route('admin.finance.absences.sync') }}">
                             @csrf
                             <input type="hidden" name="periode" value="{{ $periode }}">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-4 py-2.5 min-h-[44px] rounded-lg transition-colors whitespace-nowrap">
                                 Tarik Absen Armada
                             </button>
                         </form>
@@ -87,7 +87,7 @@
                                class="w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500/20">
                     </div>
                     <div>
-                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2 rounded-lg transition-colors">
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 min-h-[44px] rounded-lg transition-colors">
                             Simpan
                         </button>
                     </div>
@@ -291,7 +291,7 @@
                                                                class="w-full rounded border-gray-300 text-xs">
                                                         <input type="file" name="proof" required accept="image/jpeg,image/png"
                                                                class="w-full text-[11px]">
-                                                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] py-1.5 rounded">
+                                                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] py-2.5 rounded">
                                                             Unggah Bukti
                                                         </button>
                                                     </form>

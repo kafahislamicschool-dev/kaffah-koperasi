@@ -52,7 +52,7 @@
                         </div>
                         <form method="POST" action="{{ route('admin.finance.programs.import-armada') }}">
                             @csrf
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg whitespace-nowrap transition-colors">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-3 min-h-[44px] rounded-lg whitespace-nowrap transition-colors">
                                 Daftarkan Otomatis
                             </button>
                         </form>
@@ -130,7 +130,7 @@
 
                     <div>
                         <button type="submit"
-                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-lg transition-colors">
+                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 min-h-[44px] rounded-lg transition-colors">
                             Daftarkan
                         </button>
                     </div>

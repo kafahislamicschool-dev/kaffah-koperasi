@@ -22,7 +22,7 @@
                         <input type="month" name="periode" value="{{ $periode }}"
                                class="rounded-lg border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500/20">
                     </div>
-                    <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2 rounded-lg transition-colors">
+                    <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2.5 min-h-[44px] rounded-lg transition-colors">
                         Lihat
                     </button>
                     <p class="ml-auto text-xs text-gray-400">
