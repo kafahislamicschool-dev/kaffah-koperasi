@@ -83,7 +83,7 @@
                                 <div class="flex justify-between">
                                     <dt class="text-gray-500">Margin sebulan (est.)</dt>
                                     <dd class="font-bold text-gray-700">
-                                        Rp {{ number_format($margin * $info['hari'] * ($key === 'armada' ? 2 : 20), 0, ',', '.') }}
+                                        Rp {{ number_format($margin * $info['hari'] * ($key === 'armada' ? 2 : 1), 0, ',', '.') }}
                                     </dd>
                                 </div>
                             @endif

@@ -306,6 +306,9 @@ class AbsenceController extends Controller
         return redirect()->route('admin.finance.absences', ['periode' => $validated['periode']])
             ->with('success', 'Refund '.$data['student_name'].' '.$aksi.': '
                 .$hitung['absent_days'].' hari x Rp'.number_format($hitung['unit_price'], 0, ',', '.')
+                .($hitung['unit_per_hari'] > 1
+                    ? ' ('.$hitung['unit_per_hari'].' leg x Rp'.number_format($hitung['harga_satuan'], 0, ',', '.').')'
+                    : '')
                 .' = Rp'.number_format($hitung['amount'], 0, ',', '.').'.');
     }
 

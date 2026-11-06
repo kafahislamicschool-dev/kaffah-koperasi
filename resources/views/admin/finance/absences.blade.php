@@ -50,7 +50,9 @@
                     </div>
                 </form>
                 <p class="text-xs text-gray-500 mt-3">
-                    Nominal refund = jumlah hari absen &times; <span class="font-semibold">harga jual</span> (bukan harga vendor).
+                    Nominal refund = jumlah hari absen &times; <span class="font-semibold">harga jual per hari</span>
+                    (bukan harga vendor). Untuk armada antar-jemput, harga per hari sudah mencakup 2 leg.
+                    Harga diambil dari yang benar-benar tertagih di invoice periode itu.
                     Uang dikembalikan manual oleh sekolah.
                 </p>
             </div>
@@ -120,7 +122,7 @@
                                     <th class="py-3 px-5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-wider">Program</th>
                                     <th class="py-3 px-5 text-center text-[10px] font-bold text-gray-400 uppercase tracking-wider">Hari</th>
                                     <th class="py-3 px-5 text-left text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tanggal</th>
-                                    <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase tracking-wider">Harga Jual</th>
+                                    <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase tracking-wider">Harga Jual / Hari</th>
                                     <th class="py-3 px-5 text-right text-[10px] font-bold text-gray-400 uppercase tracking-wider">Nilai Refund</th>
                                     <th class="py-3 px-5 text-center text-[10px] font-bold text-gray-400 uppercase tracking-wider">Aksi</th>
                                 </tr>

@@ -104,8 +104,12 @@ class SchoolFinance
             return null;
         }
 
+        // Satu siswa = satu porsi per hari. `porsi_dasar` pada kontrak adalah
+        // target masak untuk SATU KELAS (dipakai generator task vendor), bukan
+        // jatah per anak. Memakainya di sini menagih 20x lipat ke setiap siswa
+        // ketika kontrak menargetkan 20 porsi untuk satu kelas.
         $hari = self::hariEfektifKatering($periode);
-        $porsi = (int) $kontrak->porsi_dasar;
+        $porsi = 1;
         $qty = $hari * $porsi;
 
         $jual = SellPrice::forDate('katering', $awal->toDateString());
@@ -251,6 +255,26 @@ class SchoolFinance
      * Refund yang seharusnya diberikan: absensi x harga jual.
      * Memakai harga JUAL karena itu yang dibayar ortu.
      */
+    /**
+     * Harga satuan yang sudah ditagihkan ke siswa pada periode tertentu.
+     *
+     * Dibaca dari invoice_items (snapshot saat terbit), bukan dari sell_prices
+     * yang bisa berubah. Mengembalikan 0 bila invoice belum ada atau program
+     * tersebut tidak ditagihkan pada periode itu.
+     */
+    public static function hargaTertagih(int $studentId, string $periode, string $program): float
+    {
+        $invoice = Invoice::where('student_id', $studentId)
+            ->where('periode', $periode)
+            ->where('status', '!=', 'void')
+            ->with(['items' => fn ($q) => $q->where('program', $program)])
+            ->first();
+
+        $item = $invoice?->items->first();
+
+        return $item ? (float) $item->unit_price : 0.0;
+    }
+
     public static function hitungRefund(int $studentId, string $periode, string $program): array
     {
         $absen = StudentAbsence::where('student_id', $studentId)
@@ -258,13 +282,46 @@ class SchoolFinance
             ->periode($periode)
             ->count();
 
-        $jual = SellPrice::forDate($program, Carbon::parse($periode.'-01')->toDateString());
-        $hargaJual = $jual ? (float) $jual->harga_jual : 0.0;
+        // Jumlah unit yang dibayar ortu per hari absen HARUS sama dengan yang
+        // ditagih: katering 1 porsi, armada sebanyak leg pada kontraknya
+        // (antar_jemput = 2 leg). Tanpa ini refund armada hanya separuh dari
+        // yang seharusnya, karena tagihannya memakai hari x leg.
+        $unitPerHari = 1;
+        if ($program === 'armada') {
+            $sp = StudentProgram::where('student_id', $studentId)
+                ->where('program', 'armada')
+                ->aktifPada($periode)
+                ->with('transportContract')
+                ->first();
+
+            $unitPerHari = $sp?->transportContract?->tipe_layanan === 'antar_jemput' ? 2 : 1;
+        }
+
+        // Harga dasar refund adalah harga yang BENAR-BENAR ditagih ke ortu pada
+        // invoice periode itu (snapshot), bukan harga jual yang berlaku hari ini.
+        // Kalau admin menaikkan harga setelah invoice terbit, memakai harga
+        // sekarang akan mengembalikan uang lebih besar dari yang diterima —
+        // dan sebaliknya saat harga turun. SellPrice hanya dipakai sebagai
+        // cadangan ketika invoice periode tersebut belum diterbitkan.
+        $hargaJual = self::hargaTertagih($studentId, $periode, $program);
+
+        if ($hargaJual <= 0) {
+            $jual = SellPrice::forDate($program, Carbon::parse($periode.'-01')->toDateString());
+            $hargaJual = $jual ? (float) $jual->harga_jual : 0.0;
+        }
+
+        // `unit_price` sengaja berisi harga per HARI (sudah dikali leg), bukan
+        // harga per leg. Dengan begitu invariant amount = hari x unit_price
+        // tetap berlaku, sehingga refund yang tersimpan bisa direkonstruksi
+        // dari kolomnya sendiri tanpa menambah kolom baru.
+        $hargaPerHari = $hargaJual * $unitPerHari;
 
         return [
             'absent_days' => $absen,
-            'unit_price' => $hargaJual,
-            'amount' => $absen * $hargaJual,
+            'unit_per_hari' => $unitPerHari,
+            'harga_satuan' => $hargaJual,
+            'unit_price' => $hargaPerHari,
+            'amount' => $absen * $hargaPerHari,
         ];
     }
 }
